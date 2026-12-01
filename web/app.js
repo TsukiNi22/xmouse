@@ -8,7 +8,7 @@
 
     const REPOSITORY = "https://github.com/TsukiNi22/xmouse";
     const RELEASES_API = "https://api.github.com/repos/TsukiNi22/xmouse/releases?per_page=10";
-    const LINUX_COMMAND = "curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | bash -s -- --install --pre";
+    const LINUX_COMMAND = "curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | bash -s -- --install";
     const SOURCES_COMMAND = "git clone " + REPOSITORY + ".git && cd xmouse && scripts/install.sh --deps --uinput --gnome";
     const FILES = { // file of a release -> its button (the -op variant holds the program, the mingw64- ones are packages of the sysroot)
         setup: /^xmouse-windows-x64-setup\.exe$/,
@@ -189,7 +189,7 @@
     });
     render();
 
-    // The newest release that carries files (the pre-releases too: xmouse has no stable one yet)
+    // The newest release that carries files (the pre-releases too: the newest files of xmouse)
     fetch(RELEASES_API, {cache: "no-store"}).then((r) => r.json()).then((list) => {
         const found = Array.isArray(list) ? list.find((r) => !r.draft && r.assets && r.assets.length > 0) : null;
         if (found) {
