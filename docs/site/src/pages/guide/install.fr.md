@@ -11,7 +11,7 @@ Chaque appareil du réseau lance xmouse : les ordinateurs lancent le programme, 
 Les paquets (`rpm`, `deb`, Arch) viennent du dépôt de paquets de xmouse, ou de [my-universe](https://tsukini22.github.io/my-universe/) avec les autres projets :
 
 ```bash "Terminal"
-curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | bash -s -- --install --pre
+curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | bash -s -- --install
 ```
 
 | Paquet | Contenu |
@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | ba
 | `xmouse-db` / `xmouse-as` | Versions debug / AddressSanitizer (pour déboguer seulement) |
 
 > [!NOTE]
-> Avant la première version stable, seuls les paquets de pré-version existent : `xmouse-pre` (`--pre`).
+> `--pre` installe à la place les paquets de pré-version (`xmouse-pre`) : plus récents, moins testés ; un paquet stable de même version ou plus récent les remplace.
 
 Depuis les sources, `scripts/install.sh` installe les dépendances, compile et installe dans `~/.local` :
 
