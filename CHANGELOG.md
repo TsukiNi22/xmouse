@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release]
 
+## v1.0.16 - 2026-12-01
+### Changed
+- **First stable version**: the code of `v1.0.16-pre` on the stable channel; the packages `xmouse` (rpm, deb, Arch, `mingw64-xmouse`) replace the `xmouse-pre` ones up to 1.0.16, and `setup.sh` without `--pre` installs them; every change since `v0.1.0-pre` is in the pre-release sections below
+- The install command of the docs and of the page of a device installs the stable package (no more `--pre`)
+- macOS: still not built (libutils does not build on macOS yet), Linux, Windows and Android only
+
 ## [v1.0.16-pre] - 2026-11-23
 ### Fixed
 - **A loop of clicks without end**: with the cursor of a computer on the phone over the touchpad page of the app, a click there tapped that touchpad, which clicked the computer again, without end (xmouse had to be killed); on Linux the clicks of the touchpad of a phone on the computer also came back to the phone through the capture of the pointer while the mouse of the computer was on the phone. A cursor of a computer never taps the touchpad page of the app any more, the computer drops the presses of a touchpad on its own screen, it does not play the clicks and keys of the other cursors while its mouse is away under a capture that would take them (Linux: the portal, the GNOME extension, X11; the log says it once) and drops what such a capture gives back just after an injection; any loop of clicks is cut (more than 15 clicks in a second or 24 in 4 seconds, the log says it)
