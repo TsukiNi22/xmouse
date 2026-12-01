@@ -13,7 +13,7 @@ Every device of the network runs xmouse: computers run the program, phones run t
 The packages (`rpm`, `deb`, Arch) come from the package repository of xmouse, or from [my-universe](https://tsukini22.github.io/my-universe/) with the other projects:
 
 ```bash "Terminal"
-curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | bash -s -- --install --pre
+curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | bash -s -- --install
 ```
 
 | Package | Content |
@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | ba
 | `xmouse-db` / `xmouse-as` | Debug / AddressSanitizer builds (for debugging only) |
 
 > [!NOTE]
-> Before the first stable version, only the pre-release packages exist: `xmouse-pre` (`--pre`).
+> `--pre` installs the pre-release packages instead (`xmouse-pre`): newer, less tested; a stable package of the same version or higher replaces them.
 
 From the sources, `scripts/install.sh` installs the dependencies, builds and installs in `~/.local`:
 
