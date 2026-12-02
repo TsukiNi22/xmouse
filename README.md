@@ -63,7 +63,7 @@ Every link is **TLS 1.3 with a post-quantum hybrid key exchange (X25519 + ML-KEM
 | Name | Version | Fedora (`dnf`) | Debian/Ubuntu (`apt`) | Arch (`pacman`) |
 | ---- | ------- | -------------- | --------------------- | --------------- |
 | `clang++` / `cmake` | C++20 / `>= 3.20` | `clang cmake` | `clang cmake` | `clang cmake` |
-| `libutils` | `>= 4.1.0` (`>= 4.2.0` on Arch) | `libutils` | `libutils` | `libutils` |
+| `libutils` | `5.x` (`>= 5.0.0`) | `libutils` | `libutils` | `libutils` |
 | Qt 6 (Core Gui Widgets Network, DBus on Linux) | `>= 6.4` | `qt6-qtbase-devel` | `qt6-base-dev` | `qt6-base` |
 | OpenSSL | `>= 3.2` (`3.5` for ML-KEM) | `openssl-devel` | `libssl-dev` | `openssl` |
 | libei (run time, Wayland edges) | `>= 1.0` | `libei` | `libei1` | `libei` |
