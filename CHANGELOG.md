@@ -20,6 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release]
 
+## v1.0.17 - 2026-12-02
+### Fixed
+- **The first stable packages are built**: the tag `v1.0.16` asked for libutils 4.x while the CI images ship libutils 5, so its build stopped at the configure step and no `v1.0.16` release or package exists; `v1.0.17` is the same code, built with libutils 5
+- The CI also runs on a push that changes only `CMakeLists.txt` or `cmake/` (the `**.txt` filter skipped them)
+
+### Changed
+- Building from the sources requires libutils `5.x` (`>= 5.0.0`)
+
 ## v1.0.16 - 2026-12-01
 ### Changed
 - **First stable version**: the code of `v1.0.16-pre` on the stable channel; the packages `xmouse` (rpm, deb, Arch, `mingw64-xmouse`) replace the `xmouse-pre` ones up to 1.0.16, and `setup.sh` without `--pre` installs them; every change since `v0.1.0-pre` is in the pre-release sections below
