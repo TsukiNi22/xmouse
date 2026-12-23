@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release]
 
+## v1.0.18 - 2026-12-23
+### Changed
+- **Sources in domain folders**: `app/`, `core/` (`hub/`, `layout/`), `net/` (`link/`, `web/`), `desktop/` (`input/`, `window/`), `ui/gui/` (`window/`, `theme/`), tests mirrored; the Android app has `net/` and `screen/` sub-packages; no change of behaviour, options, files or protocol
+- The hub, the main window, the theme and the accessibility service of the app are split by responsibility
+
 ## v1.0.17 - 2026-12-02
 ### Fixed
 - **The first stable packages are built**: the tag `v1.0.16` asked for libutils 4.x while the CI images ship libutils 5, so its build stopped at the configure step and no `v1.0.16` release or package exists; `v1.0.17` is the same code, built with libutils 5
@@ -121,12 +126,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Accept did nothing**: pressing the button was taken for the local person using the panel, which ended the request before the button acted
 
-
 ## [v1.0.7-pre] - 2026-11-22
 ### Added
 - A phone screen that only shows the cursors (no Accessibility service) is told: its mode in the log of the computer, a notice the first time a cursor goes there (its clicks, scroll and keys do nothing there, and how to turn the touch on), a toast on the phone at the first click
 - Android: **Let them touch** guided: the steps to turn on the Accessibility service "xmouse screen", with the "Allow restricted settings" step of an app installed from the browser (buttons to the Accessibility settings and to the App info page)
-
 
 ## [v1.0.6-pre] - 2026-11-22
 ### Added
@@ -135,7 +138,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **A dead mouse and keyboard with the portal capture**: the compositor could keep the capture after a release (lost, or refused for an old activation) and every input was ignored; input coming while nothing is captured now disables the capture and arms it again (the pointer given back at once)
 - The cursor comes back when the capture holds nothing any more although it is away (ended without a word, every backend)
-
 
 ## [v1.0.5-pre] - 2026-11-22
 ### Added
@@ -149,7 +151,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pad of a phone in phantom mode sent the cursor of this device to the phone screen (the mouse of the computer then shown there and stuck)
 - An access to the panel was asked again at the first click: the injected click of the cursor was taken for the local person using the panel (150 ms window; the map did not check at all): 600 ms or a button of a foreign cursor held
 
-
 ## [v1.0.4-pre] - 2026-11-22
 ### Changed
 - **No lag of the drawn cursors**: the overlay repaints only around the cursors (a whole screen of pixels per frame lagged under Xwayland), one frame per refresh of the screen at most (at once when the last one is old enough), raised above the windows when shown then every 2 s (it was at every move, up to 250 times a second)
@@ -159,7 +160,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **The cursor stuck away** (shown on the phone while the mouse is on the computer, or the mouse held): it comes back when the real mouse moves while it left with a pad, when the capture of the pointer is lost without a word (twice in a row), when the screen of the phone it is on goes; it stays on a device whose screens change under it (a phone turned), comes back if that device leaves the layout; the real mouse pushing an edge while the cursor is away with a pad takes it over
 
-
 ## [v1.0.3-pre] - 2026-11-22
 ### Added
 - Android: a crash is written down and shown at the next launch with its trace (Copy), the lent screen and the network of the phone turned off so that it cannot come back at every launch
@@ -167,7 +167,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Android: **the app stopped at every launch** once its lent screen reached its computer (1.0.2): the size of the screen was written on the network from the main thread (Android ends the app then); the websocket of the screen writes and closes on its own thread
 - Android: the home was drawn again every second (a link could not be typed): only when the network or its members change; the notification of the network only when its text changes
-
 
 ## [v1.0.2-pre] - 2026-11-22
 ### Added
@@ -199,7 +198,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The cursors of the map (and of the pads, the waves) follow a device moved on the layout (kept on their device, no stale dot)
 - The buttons of the tables were cut (rows too low)
 - Two cursors of one member could fight with the crossing of an edge in pointer mode (the injected moves never cross)
-
 
 ## [v1.0.0-pre] - 2026-11-22
 ### Added
