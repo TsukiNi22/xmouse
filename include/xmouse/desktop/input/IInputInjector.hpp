@@ -57,7 +57,7 @@ class IInputInjector {
         // ------------ Function ---------- //
         /* layout */
         _hot _nodiscard virtual inline QString characterOf(const QString& code, const bool shift, const bool altgr) const {(void)code; (void)shift; (void)altgr; return "";}; // the character this key types on the layout of the session ("" = unknown)
-        _hot _nodiscard virtual inline QString codeOf(const QString& character) const                                    {(void)character; return "";}; // the key typing this character on the layout of the session ("" = unknown)
+        _hot _nodiscard virtual inline QString codeOf(const QString& character) const                                     {(void)character; return "";}; // the key typing this character on the layout of the session ("" = unknown)
 
         /* locks */
         _cold _nodiscard virtual inline LockKeys lockKeys(void) const {return LockKeys{};}; // Caps Lock and Num Lock of this device now (unknown: off, on)

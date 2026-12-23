@@ -47,11 +47,6 @@ QByteArray xmouse::security::random_bytes(const int size)
     return out;
 }
 
-QString xmouse::security::random_id(const int bytes)
-{
-    return QString::fromLatin1(random_bytes(bytes).toHex());
-}
-
 QString xmouse::security::random_code(const int length)
 {
     const QByteArray raw = random_bytes(length);
@@ -200,11 +195,6 @@ QByteArray xmouse::security::auth_transcript(const QByteArray& serverNonce, cons
     return out;
 }
 
-QString xmouse::security::fingerprint_text(const QByteArray& fingerprint)
-{
-    return QString::fromLatin1(fingerprint.toHex(':').toUpper());
-}
-
 QString xmouse::security::fingerprint_short(const QByteArray& fingerprint)
 {
     const QString hex = QString::fromLatin1(fingerprint.left(8).toHex().toUpper());
@@ -231,7 +221,7 @@ QString xmouse::security::tls_summary(void)
     return QString("TLS 1.3 / X25519MLKEM768 hybrid (%1)").arg(QString::fromLatin1(OpenSSL_version(OPENSSL_VERSION)));
 }
 
-bool xmouse::security::pq_available(void)
+bool xmouse::security::pq_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (OpenSSL kept out of the header)
 {
     return OpenSSL_version_num() >= 0x30500000UL; // the library loaded, not the headers of the build
 }

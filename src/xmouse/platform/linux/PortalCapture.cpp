@@ -21,8 +21,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/platform/linux/PortalCapture.hpp"
-#include "xmouse/security/Crypto.hpp"
 #include "xmouse/desktop/input/Keymap.hpp"
+#include "xmouse/security/Crypto.hpp"
 #include "xmouse/core/Config.hpp"
 #include <linux/input-event-codes.h>
 #include <QDBusUnixFileDescriptor>
@@ -32,10 +32,10 @@ File Description:
 #include <QDBusVariant>
 #include <QDBusReply>
 #include <QSaveFile>
+#include <QDateTime>
 #include <unistd.h>
 #include <libei.h>
 #include <dlfcn.h>
-#include <QDateTime>
 #include <QTimer>
 #include <QFile>
 #include <cmath>
@@ -94,7 +94,7 @@ struct xmouse::platform::EiApi {
 template<typename T>
 static void load_symbol(void* handle, T& target, const char* name, bool& ok, QString& error)
 {
-    target = reinterpret_cast<T>(::dlsym(handle, name));
+    target = reinterpret_cast<T>(::dlsym(handle, name)); // xstyle: ignore LU-SYSCALL (libei is optional, loaded symbol by symbol)
     if (!target && ok) {ok = false; error = QString("libei: missing ") + name;}
 }
 
@@ -104,7 +104,7 @@ _cold static xmouse::platform::EiApi* load_ei(QString& error)
     xmouse::platform::EiApi* api = new xmouse::platform::EiApi();
     bool ok = true;
 
-    api->handle = ::dlopen(EI_LIBRARY, RTLD_NOW | RTLD_LOCAL);
+    api->handle = ::dlopen(EI_LIBRARY, RTLD_NOW | RTLD_LOCAL); // xstyle: ignore LU-SYSCALL (libei is optional, loaded at run time)
     if (!api->handle) {error = QString(EI_LIBRARY " not found (install libei)"); delete api; return nullptr;}
     load_symbol(api->handle, api->newReceiver, "ei_new_receiver", ok, error);
     load_symbol(api->handle, api->configureName, "ei_configure_name", ok, error);
@@ -239,7 +239,7 @@ bool xmouse::platform::PortalCapture::available(void)
 
     call.setArguments({QString(PORTAL_INPUT_CAPTURE), QString("version")});
     if (QDBusConnection::sessionBus().call(call, QDBus::Block, 2000).type() != QDBusMessage::ReplyMessage) return false;
-    handle = ::dlopen(EI_LIBRARY, RTLD_NOW | RTLD_LOCAL);
+    handle = ::dlopen(EI_LIBRARY, RTLD_NOW | RTLD_LOCAL); // xstyle: ignore LU-SYSCALL (probe of the optional libei)
     if (!handle) return false;
     ::dlclose(handle);
     return true;
@@ -373,7 +373,7 @@ void xmouse::platform::PortalCapture::connectEis_(void)
     call.setArguments({QVariant::fromValue(QDBusObjectPath(this->_session)), QVariantMap()});
     reply = QDBusConnection::sessionBus().call(call, QDBus::Block, 10000);
     if (!reply.isValid()) {this->fail_("ConnectToEIS: " + reply.error().message()); return;}
-    fd = ::dup(reply.value().fileDescriptor());
+    fd = ::dup(reply.value().fileDescriptor()); // xstyle: ignore LU-SYSCALL (fd handed to libei, which closes it)
     if (fd < 0) {this->fail_("ConnectToEIS: no file descriptor"); return;}
     ei = this->_api->newReceiver(this);
     this->_api->configureName(ei, "xmouse");

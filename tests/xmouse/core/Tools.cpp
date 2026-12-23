@@ -20,8 +20,8 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xmouse/core/Tools.hpp"
 #include "xmouse/core/hub/Hub.hpp"
+#include "xmouse/core/Tools.hpp"
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
 #include <QFile>

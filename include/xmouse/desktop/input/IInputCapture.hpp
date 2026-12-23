@@ -26,8 +26,8 @@ File Description:
     /* type */
     #define _Attribute
     #include <utils/utils.hpp>               // _hot, _cold, _nodiscard
-    #include "../../net/link/Protocol.hpp"   // xmouse::net::MouseButton
     #include "../../core/layout/Layout.hpp"  // xmouse::core::Edge
+    #include "../../net/link/Protocol.hpp"   // xmouse::net::MouseButton
     #include <QObject>                       // QObject
     #include <QString>                       // QString
     #include <QPoint>                        // QPoint

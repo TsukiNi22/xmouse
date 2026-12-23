@@ -16,7 +16,7 @@ File Name:
 File Description:
 ##  The device in the network: members, layout, its cursor on the others, the foreign cursors on it, the relay,
 ##  the files and links, the phones / web pads, the windows streamed between devices
-##  (Hub.cpp, cursor.cpp, foreign.cpp, route.cpp, files.cpp, pads.cpp, windows.cpp)
+##  (Hub.cpp, sync.cpp, network.cpp, layout.cpp, links.cpp, cursor.cpp, ...)
 \**************************************************************/
 
 #ifndef HUB_H
@@ -30,18 +30,18 @@ File Description:
     #include <utils/utils.hpp>                              // _hot, _cold, _nodiscard
     #include "../../desktop/input/IInputInjector.hpp"       // xmouse::platform::IInputInjector
     #include "../../desktop/input/IInputCapture.hpp"        // xmouse::platform::IInputCapture
+    #include "../../desktop/window/IWindows.hpp"            // xmouse::platform::IWindows, xmouse::platform::WindowInfo
     #include "../../security/PairingCode.hpp"               // xmouse::security::PairingCode
     #include "../../security/Certificate.hpp"               // xmouse::security::Certificate
-    #include "../../desktop/Clipboard.hpp"                  // xmouse::platform::Clipboard
-    #include "../../desktop/window/IWindows.hpp"            // xmouse::platform::IWindows, xmouse::platform::WindowInfo
-    #include "../../security/Group.hpp"                     // xmouse::security::Group
     #include "../../net/link/Datagrams.hpp"                 // xmouse::net::Datagrams
+    #include "../../desktop/Clipboard.hpp"                  // xmouse::platform::Clipboard
     #include "../../net/web/Exposure.hpp"                   // xmouse::net::Exposure
+    #include "../../security/Group.hpp"                     // xmouse::security::Group
     #include "../../net/link/Mesh.hpp"                      // xmouse::net::Mesh
-    #include "../AuditLog.hpp"                              // xmouse::core::AuditLog
     #include "../layout/Routing.hpp"                        // xmouse::core::Route
-    #include "../Config.hpp"                                // xmouse::core::Config
     #include "../layout/Layout.hpp"                         // xmouse::core::Layout
+    #include "../AuditLog.hpp"                              // xmouse::core::AuditLog
+    #include "../Config.hpp"                                // xmouse::core::Config
     #include "../State.hpp"                                 // xmouse::core::State
     #include <QSslConfiguration>                            // QSslConfiguration
     #include <QElapsedTimer>                                // QElapsedTimer
@@ -346,7 +346,7 @@ class Hub: public QObject {
         void probeUdp_(void);
         _cold _nodiscard QStringList links_(void) const; // members and pads linked here (published)
 
-        /* my cursor (cursor.cpp) */
+        /* my cursor (cursor.cpp, keys.cpp, presence.cpp, pad_cursor.cpp) */
         void onCrossed_(const QPoint& local, const QPoint& push);
         void onMotion_(const double dx, const double dy);
         void onButton_(const net::MouseButton button, const bool down);
@@ -417,7 +417,6 @@ class Hub: public QObject {
         void deliverBinaryToPad_(const QString& pad, const QString& from, const QByteArray& data);
         void publishPad_(const QString& pad);
         void sendPadMaps_(void);
-        _cold _nodiscard QString padOf_(const net::WebSocket* ws) const; // "" = not authenticated
 
         /* windows (windows.cpp) */
         void onWindowCrossed_(const quint64 window, const QPoint& local, const QPoint& push);
@@ -427,9 +426,10 @@ class Hub: public QObject {
 
         // ------------ Function ---------- //
         /* tools */
-        _cold inline void scheduleSave_(void)                                 {this->_saveTimer.start();}; // state written 1 s after the last change
-        _hot _nodiscard inline QPoint injectPoint_(const QPoint& local) const {return local - this->_layout.bounds(this->_group.self()).topLeft();}; // desktop pixels -> injector pixels
-        _hot _nodiscard inline bool padPhantom_(void) const                   {return this->_config.settings().privateMode || this->_config.settings().foreignMode == "phantom";}; // private / phantom mode: a pad has its own cursor here
+        _cold inline void scheduleSave_(void)               {this->_saveTimer.start();}; // state written 1 s after the last change
+        _hot _nodiscard inline QPoint injectPoint_(const QPoint& local) const  {return local - this->_layout.bounds(this->_group.self()).topLeft();}; // desktop pixels -> injector pixels
+        _hot _nodiscard inline bool padPhantom_(void) const {return this->_config.settings().privateMode || this->_config.settings().foreignMode == "phantom";}; // private / phantom mode: a pad has its own cursor here
+        _cold _nodiscard inline QString padOf_(const net::WebSocket* ws) const {return ws ? ws->property("xmouse_pad").toString() : QString();}; // "" = not authenticated
 
     public:
         // ---------- Pre-Function -------- //
@@ -448,7 +448,6 @@ class Hub: public QObject {
         void setExposure(const Exposure exposure); // how this device is reached (saved, applied at once)
         _cold _nodiscard QList<Member> members(void) const;
         _cold _nodiscard QList<net::Announce> nearby(void) const; // devices announced on the LAN, not members
-        _cold _nodiscard bool reachable(const QString& id) const; // linked, or through a member / a pad of this device
 
         /* layout */
         void placeDevice(const QString& id, const QPoint& position); // global top left of its desktop
@@ -479,8 +478,6 @@ class Hub: public QObject {
         /* files and links */
         QString sendFiles(const QString& device, const QStringList& paths, const QString& reason = "drop"); // transfer id, "" = refused (offline, nothing readable)
         void sendLink(const QString& device, const QString& url);
-        void cancelTransfer(const QString& id);
-        _cold _nodiscard QList<Transfer> transfers(void) const;
         _cold _nodiscard QString downloadDir(void) const; // received files (created)
 
         /* pads */
@@ -494,7 +491,6 @@ class Hub: public QObject {
         void stopStream(const QString& id);
         void streamInput(const QString& id, const QJsonObject& input); // viewer side: {"k": "move" | "button" | "wheel" | "key" | "text", ...} in window pixels
         void openStreamDocument(const QString& id); // viewer side: the file the window shows, downloaded and opened here
-        _cold _nodiscard bool windowMoveEnabled(void) const; // network wide switch net/windowMove
 
         /* tools */
         _cold _nodiscard static QColor colorOf(const QString& id); // stable color of a member
@@ -502,6 +498,7 @@ class Hub: public QObject {
 
         // ------------ Function ---------- //
         /* getter */
+        _cold _nodiscard inline bool windowMoveEnabled(void) const                   {return this->_group.joined() && this->_state.value("net/windowMove").toBool(true);}; // network wide switch net/windowMove
         _cold _nodiscard inline Config& config(void)                                 {return this->_config;};
         _cold _nodiscard inline AuditLog& log(void)                                  {return this->_log;};
         _cold _nodiscard inline const security::Group& group(void) const             {return this->_group;};
@@ -527,13 +524,16 @@ class Hub: public QObject {
         _cold _nodiscard inline bool udpUp(const QString& id) const                  {return QDateTime::currentMSecsSinceEpoch() - this->_udpUp.value(id, 0) < XMOUSE_UDP_TIMEOUT;};
         _cold _nodiscard inline int heldButtons(void) const                          {return this->_capture ? this->_capture->heldButtons() : -1;};
         _cold _nodiscard inline QPoint ownPointer(void) const                        {return this->localPointer_();}; // local pointer (laser trail at home)
+        _cold _nodiscard inline QList<Transfer> transfers(void) const                {return this->_transfers.values();};
+        inline void cancelTransfer(const QString& id)                                {this->failTransfer_(id, "cancelled", true);};
+        _cold _nodiscard inline bool reachable(const QString& id) const              {return this->routeTo_(id).kind != RouteKind::None;}; // linked, or through a member / a pad of this device
 
         /* setter */
         _cold inline void setPanelRects(const QList<QRect>& rects) {this->_panelRects = rects;}; // windows of xmouse on screen (local)
 
         /* access */
-        _cold _nodiscard inline bool injectingNow(void) const {return QDateTime::currentMSecsSinceEpoch() - this->_lastInject < 150;}; // an input of a foreign cursor was injected in the last 150 ms (not the local person)
-        _cold _nodiscard inline bool echoNow(void) const {return this->injectingNow() && this->_capture && this->_capture->takesInjected();}; // what the capture gives now may be the echo of an injection
+        _cold _nodiscard inline bool injectingNow(void) const    {return QDateTime::currentMSecsSinceEpoch() - this->_lastInject < 150;}; // an input of a foreign cursor was injected in the last 150 ms (not the local person)
+        _cold _nodiscard inline bool echoNow(void) const         {return this->injectingNow() && this->_capture && this->_capture->takesInjected();}; // what the capture gives now may be the echo of an injection
         _cold _nodiscard inline bool injectionEchoes(void) const {return this->_away && !this->_awayByPad && this->_capture && this->_capture->capturing() && this->_capture->takesInjected();}; // an injection here would go where my cursor is
 
         // ---------- Constructor --------- //

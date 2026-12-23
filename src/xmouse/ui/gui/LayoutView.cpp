@@ -20,8 +20,8 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xmouse/ui/gui/LayoutView.hpp"
 #include "xmouse/ui/gui/theme/Theme.hpp"
+#include "xmouse/ui/gui/LayoutView.hpp"
 #include "xmouse/net/link/Protocol.hpp"
 #include <QContextMenuEvent>
 #include <QFontMetrics>
@@ -280,11 +280,6 @@ void xmouse::ui::gui::LayoutView::contextMenuEvent(QContextMenuEvent* event)
         });
     }
     menu.exec(event->globalPos());
-}
-
-void xmouse::ui::gui::LayoutView::dragEnterEvent(QDragEnterEvent* event)
-{
-    if (event->mimeData()->hasUrls()) event->acceptProposedAction();
 }
 
 void xmouse::ui::gui::LayoutView::dragMoveEvent(QDragMoveEvent* event)

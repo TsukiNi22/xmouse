@@ -70,17 +70,17 @@ class HookCapture final: public IInputCapture {
         void release(const QPoint& local) override;
         _cold _nodiscard QPoint pointer(void) const override;
         _cold _nodiscard int heldButtons(void) const override; // GetAsyncKeyState of the buttons
-        _cold void setWindowMove(const bool enabled) override {this->_windowMove = enabled;};
 
         // ------------ Function ---------- //
         /* setter */
+        _cold void setWindowMove(const bool enabled) override  {this->_windowMove = enabled;};
         void setEdges(const QList<core::Edge>& edges) override {this->_edges = edges;};
 
         /* getter */
-        _cold _nodiscard bool capturing(void) const override    {return this->_capturing;};
-        _cold _nodiscard QString name(void) const override      {return "hooks";};
-        _cold _nodiscard QString error(void) const override     {return this->_error;};
-        _cold _nodiscard bool knowsPointer(void) const override {return true;};
+        _cold _nodiscard bool capturing(void) const override     {return this->_capturing;};
+        _cold _nodiscard QString name(void) const override       {return "hooks";};
+        _cold _nodiscard QString error(void) const override      {return this->_error;};
+        _cold _nodiscard bool knowsPointer(void) const override  {return true;};
         _cold _nodiscard bool takesInjected(void) const override {return false;}; // the injected events are marked: skipped
 
         // ---------- Constructor --------- //

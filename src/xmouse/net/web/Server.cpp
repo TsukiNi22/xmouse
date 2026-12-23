@@ -21,8 +21,8 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include "xmouse/core/Config.hpp"
 #include "xmouse/net/web/Server.hpp"
+#include "xmouse/core/Config.hpp"
 #include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QHostAddress>
@@ -160,26 +160,6 @@ void xmouse::net::Server::listen(const QString& address, const quint16 port, con
     this->_server.setMaxPendingConnections(64);
     if (!this->_server.listen(QHostAddress(address), port)) _unlikely
         throw utils::exception::ErrorException(utils::exception::ExternalCode::Network, "Cannot listen on " + address.toStdString() + ":" + std::to_string(port) + ": " + this->_server.errorString().toStdString());
-}
-
-void xmouse::net::Server::stop(void)
-{
-    this->_server.close();
-}
-
-void xmouse::net::Server::setInfo(const std::function<QJsonObject(void)>& info)
-{
-    this->_info = info;
-}
-
-void xmouse::net::Server::setFilter(const std::function<bool(const QHostAddress&)>& filter)
-{
-    this->_filter = filter;
-}
-
-quint16 xmouse::net::Server::port(void) const
-{
-    return this->_server.serverPort();
 }
 
 void xmouse::net::Server::onConnection_(void)

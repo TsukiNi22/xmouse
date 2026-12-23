@@ -28,10 +28,10 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/ui/gui/window/MainWindow.hpp"
-#include "xmouse/ui/gui/Overlay.hpp"
 #include "xmouse/ui/gui/theme/Theme.hpp"
-#include "xmouse/ui/tty/Tui.hpp"
+#include "xmouse/ui/gui/Overlay.hpp"
 #include "xmouse/core/hub/Hub.hpp"
+#include "xmouse/ui/tty/Tui.hpp"
 #include "xmouse/ui/Ui.hpp"
 #include <QCoreApplication>
 #include <QApplication>
@@ -57,7 +57,7 @@ static void handle_stop_signals(QCoreApplication* app)
         struct sigaction action = {};
         QSocketNotifier* notifier = nullptr;
 
-        if (::pipe(g_stopPipe) != 0) return;
+        if (::pipe(g_stopPipe) != 0) return; // xstyle: ignore LU-SYSCALL (self-pipe of a signal handler)
         action.sa_handler = on_stop_signal;
         sigemptyset(&action.sa_mask);
         for (const int sig: {SIGTERM, SIGINT, SIGHUP})

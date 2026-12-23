@@ -22,9 +22,10 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xmouse/security/PairingCode.hpp"
-#include "xmouse/security/Group.hpp"
 #include "xmouse/net/link/Protocol.hpp"
+#include "xmouse/security/Group.hpp"
 #include "xmouse/net/link/Mesh.hpp"
+#include "xmouse/core/Tools.hpp"
 #include <QNetworkInterface>
 #include <QNetworkDatagram>
 #include <QJsonDocument>
@@ -39,21 +40,6 @@ File Description:
 #define DIAL_GRACE 5000 // ms the bigger id waits for the smaller one to dial
 #define ANNOUNCE_TTL 10000 // ms an announce stays in the list
 #define BAN_TIME (3600 * 1000) // ms of the ban of an address after too many wrong codes
-
-//----------------------------------------------------------------//
-/* TOOLS */
-
-_hot static inline qint64 now_ms(void) {return QDateTime::currentMSecsSinceEpoch();}
-
-// IPv4 mapped IPv6 (::ffff:a.b.c.d) shown and compared as IPv4
-_cold static QString plain_address(const QHostAddress& address)
-{
-    bool ok = false;
-    const quint32 v4 = address.toIPv4Address(&ok);
-
-    if (ok) return QHostAddress(v4).toString();
-    return address.toString();
-}
 
 //----------------------------------------------------------------//
 /* CLASS */
@@ -72,9 +58,9 @@ xmouse::net::Mesh::Mesh(QObject* parent)
     // Wrong codes: counted per address, banned for an hour past the limit
     this->_ctx.codeAllowed = [this](const QHostAddress& address) {return !this->isBanned(address);};
     this->_ctx.codeFailed = [this](const QHostAddress& address) {
-        const QString key = plain_address(address);
+        const QString key = core::plain_address(address).toString();
         if (++this->_codeFailures[key] < this->_maxFailures) return;
-        this->_banned[key] = now_ms() + BAN_TIME;
+        this->_banned[key] = core::now_ms() + BAN_TIME;
         this->_codeFailures.remove(key);
         if (this->_ctx.code) this->_ctx.code->rotate();
     };
@@ -108,16 +94,11 @@ void xmouse::net::Mesh::stop(void)
     this->_server.stop();
 }
 
-bool xmouse::net::Mesh::isBanned(const QHostAddress& address) const
-{
-    return this->_banned.value(plain_address(address), 0) > now_ms();
-}
-
 void xmouse::net::Mesh::setCandidates(const QString& id, const QList<QPair<QString, quint16>>& addresses)
 {
     if (addresses.isEmpty()) {this->_candidates.remove(id); this->_missingSince.remove(id); return;}
     this->_candidates[id] = addresses;
-    if (!this->_peers.contains(id) && !this->_missingSince.contains(id)) this->_missingSince[id] = now_ms();
+    if (!this->_peers.contains(id) && !this->_missingSince.contains(id)) this->_missingSince[id] = core::now_ms();
 }
 
 void xmouse::net::Mesh::dialNow(void)
@@ -191,7 +172,7 @@ void xmouse::net::Mesh::onClosed_(Peer* peer, const QString& reason)
     this->_pending.removeAll(peer);
     if (wasReady) {
         this->_peers.remove(peer->id());
-        this->_missingSince[peer->id()] = now_ms();
+        this->_missingSince[peer->id()] = core::now_ms();
         emit this->peerLost(peer->id(), reason);
     } else if (peer->isOutgoing() && peer->mode() == "join") {
         emit this->joinFailed(reason);
@@ -203,7 +184,7 @@ void xmouse::net::Mesh::onClosed_(Peer* peer, const QString& reason)
 
 void xmouse::net::Mesh::dialAll_(void)
 {
-    const qint64 now = now_ms();
+    const qint64 now = core::now_ms();
     const QString self = this->_ctx.group ? this->_ctx.group->self() : QString();
 
     if (!this->_ctx.group || !this->_ctx.group->joined()) return;
@@ -291,7 +272,7 @@ QStringList xmouse::net::Mesh::addressesOf(const QString& id) const
     QStringList out;
     const Peer* peer = this->_peers.value(id, nullptr);
 
-    if (peer && !peer->isOutgoing()) out.append(plain_address(peer->address()));
+    if (peer && !peer->isOutgoing()) out.append(core::plain_address(peer->address()).toString());
     if (peer && peer->isOutgoing()) out.append(peer->host());
     if (this->_announces.contains(id)) out.append(this->_announces.value(id).host);
     out.removeDuplicates();
@@ -328,7 +309,7 @@ void xmouse::net::Mesh::announce_(void)
 
     // Old announces
     for (auto it = this->_announces.begin(); it != this->_announces.end();) {
-        if (now_ms() - it->seen > ANNOUNCE_TTL) {it = this->_announces.erase(it); emit this->announced();}
+        if (core::now_ms() - it->seen > ANNOUNCE_TTL) {it = this->_announces.erase(it); emit this->announced();}
         else ++it;
     }
 }
@@ -346,8 +327,8 @@ void xmouse::net::Mesh::onDatagram_(void)
         a.port = static_cast<quint16>(o.value("port").toInt());
         a.group = o.value("group").toString().left(32);
         a.network = o.value("network").toString().left(64);
-        a.host = plain_address(datagram.senderAddress());
-        a.seen = now_ms();
+        a.host = core::plain_address(datagram.senderAddress()).toString();
+        a.seen = core::now_ms();
         if (a.id.isEmpty() || a.id == this->_ctx.group->self() || a.port == 0) continue;
         const bool fresh = !this->_announces.contains(a.id) || this->_announces.value(a.id).host != a.host;
         this->_announces[a.id] = a;
@@ -367,6 +348,6 @@ QList<xmouse::net::Announce> xmouse::net::Mesh::announces(void) const
     QList<Announce> out;
 
     for (const Announce& a: this->_announces)
-        if (now_ms() - a.seen <= ANNOUNCE_TTL) out.append(a);
+        if (core::now_ms() - a.seen <= ANNOUNCE_TTL) out.append(a);
     return out;
 }

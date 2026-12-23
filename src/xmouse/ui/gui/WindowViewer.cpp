@@ -20,8 +20,8 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xmouse/ui/gui/WindowViewer.hpp"
 #include "xmouse/desktop/input/Keymap.hpp"
+#include "xmouse/ui/gui/WindowViewer.hpp"
 #include "xmouse/ui/gui/theme/Theme.hpp"
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -104,11 +104,6 @@ QPoint xmouse::ui::gui::WindowViewer::toSource_(const QPointF& widget) const
     if (this->_shown.isEmpty() || this->_source.isEmpty()) return QPoint(-1, -1);
     return QPoint(static_cast<int>((widget.x() - this->_shown.x()) * this->_source.width() / this->_shown.width()),
         static_cast<int>((widget.y() - this->_shown.y()) * this->_source.height() / this->_shown.height()));
-}
-
-void xmouse::ui::gui::WindowViewer::send_(const QJsonObject& input)
-{
-    this->_hub.streamInput(this->_stream, input);
 }
 
 void xmouse::ui::gui::WindowViewer::paintEvent(QPaintEvent*)

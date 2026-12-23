@@ -67,13 +67,13 @@ class ShellCapture final: public IInputCapture {
         void onCrossed_(const int x, const int y, const int dx, const int dy);
         void onKey_(const uint evdev, const bool down);
         void onEnded_(void);
-        void onWindowCrossed_(const qulonglong window, const int x, const int y, const int dx, const int dy) {if (!this->_capturing) emit this->windowCrossed(window, QPoint(x, y), QPoint(dx, dy));};
 
         // ------------ Function ---------- //
         /* events */
-        void onMotion_(const double dx, const double dy)   {if (this->_capturing) emit this->motion(dx, dy);};
-        void onButton_(const uint button, const bool down) {if (this->_capturing && button <= static_cast<uint>(net::MouseButton::Forward)) emit this->button(static_cast<net::MouseButton>(button), down);};
-        void onWheel_(const int dx, const int dy)          {if (this->_capturing) emit this->wheel(dx, dy);};
+        void onWindowCrossed_(const qulonglong window, const int x, const int y, const int dx, const int dy) {if (!this->_capturing) emit this->windowCrossed(window, QPoint(x, y), QPoint(dx, dy));};
+        void onMotion_(const double dx, const double dy)                                                     {if (this->_capturing) emit this->motion(dx, dy);};
+        void onButton_(const uint button, const bool down)                                                   {if (this->_capturing && button <= static_cast<uint>(net::MouseButton::Forward)) emit this->button(static_cast<net::MouseButton>(button), down);};
+        void onWheel_(const int dx, const int dy)                                                            {if (this->_capturing) emit this->wheel(dx, dy);};
 
     public:
         // ---------- Pre-Function -------- //

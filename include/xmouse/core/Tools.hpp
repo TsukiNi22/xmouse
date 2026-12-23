@@ -28,6 +28,7 @@ File Description:
     #include <utils/utils.hpp>  // _hot, _cold, _nodiscard
     #include <QCoreApplication> // QCoreApplication
     #include <QGuiApplication>  // QGuiApplication
+    #include <QHostAddress>     // QHostAddress
     #include <QDateTime>        // QDateTime
     #include <QFileInfo>        // QFileInfo
     #include <QString>          // QString
@@ -42,6 +43,15 @@ _hot _nodiscard inline qint64 now_ms(void) {return QDateTime::currentMSecsSinceE
 
 // A graphical application (screens, clipboard, overlays): not the terminal panel of a machine without display
 _cold _nodiscard inline bool is_gui(void) {return qobject_cast<QGuiApplication*>(QCoreApplication::instance()) != nullptr;};
+
+// IPv4 mapped IPv6 (::ffff:a.b.c.d) shown and compared as IPv4
+_cold _nodiscard inline QHostAddress plain_address(const QHostAddress& address)
+{
+    bool ok = false;
+    const quint32 v4 = address.toIPv4Address(&ok);
+
+    return ok ? QHostAddress(v4) : address;
+}
 
 // A file name received from a member: no folder, no hidden / special name, 200 characters at most
 _cold _nodiscard inline QString safe_file_name(const QString& name)

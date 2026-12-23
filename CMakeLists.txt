@@ -145,7 +145,14 @@ set(SRC_SHARED
     src/xmouse/core/layout/Layout.cpp
     src/xmouse/core/layout/Routing.cpp
     src/xmouse/core/hub/Hub.cpp
+    src/xmouse/core/hub/sync.cpp
+    src/xmouse/core/hub/network.cpp
+    src/xmouse/core/hub/layout.cpp
+    src/xmouse/core/hub/links.cpp
     src/xmouse/core/hub/cursor.cpp
+    src/xmouse/core/hub/keys.cpp
+    src/xmouse/core/hub/presence.cpp
+    src/xmouse/core/hub/pad_cursor.cpp
     src/xmouse/core/hub/foreign.cpp
     src/xmouse/core/hub/route.cpp
     src/xmouse/core/hub/files.cpp
@@ -178,11 +185,21 @@ set(SRC_SHARED
     ## Interface (sub-part: ui)
     src/xmouse/ui/Ui.cpp
     src/xmouse/ui/gui/theme/Theme.cpp
+    src/xmouse/ui/gui/theme/style.cpp
+    src/xmouse/ui/gui/theme/keyboard.cpp
+    src/xmouse/ui/gui/theme/icons.cpp
     src/xmouse/ui/gui/Overlay.cpp
     src/xmouse/ui/gui/LayoutView.cpp
     src/xmouse/ui/gui/WindowViewer.cpp
     src/xmouse/ui/gui/DropShelf.cpp
     src/xmouse/ui/gui/window/MainWindow.cpp
+    src/xmouse/ui/gui/window/widgets.cpp
+    src/xmouse/ui/gui/window/network.cpp
+    src/xmouse/ui/gui/window/layout.cpp
+    src/xmouse/ui/gui/window/activity.cpp
+    src/xmouse/ui/gui/window/settings.cpp
+    src/xmouse/ui/gui/window/tray.cpp
+    src/xmouse/ui/gui/window/pairing.cpp
     src/xmouse/ui/tty/Tui.cpp
 
     ## Third party (sub-part: third_party)

@@ -120,7 +120,7 @@ QList<xmouse::platform::WindowInfo> xmouse::platform::WinWindows::list(void)
     return out;
 }
 
-std::optional<xmouse::platform::WindowInfo> xmouse::platform::WinWindows::info(const quint64 id)
+std::optional<xmouse::platform::WindowInfo> xmouse::platform::WinWindows::info(const quint64 id) // xstyle: ignore CPP-SINGLE-STATEMENT (helper of this file)
 {
     return describe(reinterpret_cast<HWND>(id));
 }

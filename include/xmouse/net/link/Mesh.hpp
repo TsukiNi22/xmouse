@@ -25,19 +25,20 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>    // _hot, _cold, _nodiscard
-    #include "../web/Server.hpp"  // xmouse::net::Server
-    #include "Peer.hpp"           // xmouse::net::Peer, xmouse::net::PeerContext
-    #include <QHostAddress>       // QHostAddress
-    #include <QStringList>        // QStringList
-    #include <QJsonObject>        // QJsonObject
-    #include <QUdpSocket>         // QUdpSocket
-    #include <QObject>            // QObject
-    #include <QString>            // QString
-    #include <QTimer>             // QTimer
-    #include <QHash>              // QHash
-    #include <QList>              // QList
-    #include <QPair>              // QPair
+    #include <utils/utils.hpp>      // _hot, _cold, _nodiscard
+    #include "../../core/Tools.hpp" // xmouse::core::now_ms, plain_address
+    #include "../web/Server.hpp"    // xmouse::net::Server
+    #include "Peer.hpp"             // xmouse::net::Peer, xmouse::net::PeerContext
+    #include <QHostAddress>         // QHostAddress
+    #include <QStringList>          // QStringList
+    #include <QJsonObject>          // QJsonObject
+    #include <QUdpSocket>           // QUdpSocket
+    #include <QObject>              // QObject
+    #include <QString>              // QString
+    #include <QTimer>               // QTimer
+    #include <QHash>                // QHash
+    #include <QList>                // QList
+    #include <QPair>                // QPair
 
 namespace xmouse::net { // namespace start
 
@@ -104,12 +105,12 @@ class Mesh: public QObject {
         void dropAll(const QString& reason); // left the network
         _cold _nodiscard QList<Announce> announces(void) const; // heard in the last 10 s
         _cold _nodiscard QStringList addressesOf(const QString& id) const; // addresses it was reached / heard on
-        _cold _nodiscard bool isBanned(const QHostAddress& address) const;
 
         // ------------ Function ---------- //
         /* setter */
-        _cold inline void setMaxFailures(const int max)       {this->_maxFailures = max;};
-        _cold inline void setNetworkName(const QString& name) {this->_networkName = name;};
+        _cold inline void setMaxFailures(const int max)                          {this->_maxFailures = max;};
+        _cold inline void setNetworkName(const QString& name)                    {this->_networkName = name;};
+        _cold _nodiscard inline bool isBanned(const QHostAddress& address) const {return this->_banned.value(core::plain_address(address).toString(), 0) > core::now_ms();};
 
         /* getter */
         _cold _nodiscard inline PeerContext& context(void)             {return this->_ctx;};

@@ -27,10 +27,10 @@ File Description:
 #include <QStringList>
 #include <QLibrary>
 #include <QProcess>
-#include <QFile>
-#include <QDir>
 #include <cstdint>
 #include <cstddef>
+#include <QFile>
+#include <QDir>
 
 //----------------------------------------------------------------//
 /* DEFINE */

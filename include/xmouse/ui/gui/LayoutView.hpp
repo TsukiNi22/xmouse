@@ -27,6 +27,8 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>              // _cold, _hot, _nodiscard
     #include "../../core/hub/Hub.hpp"       // xmouse::core::Hub
+    #include <QDragEnterEvent>              // QDragEnterEvent
+    #include <QMimeData>                    // QMimeData
     #include <QWidget>                      // QWidget
     #include <QPointF>                      // QPointF
     #include <QString>                      // QString
@@ -76,10 +78,12 @@ class LayoutView final: public QWidget {
         void contextMenuEvent(QContextMenuEvent* event) override; // follow, send files / a link, show a window there
         void wheelEvent(QWheelEvent* event) override; // zoom around the pointer
         void resizeEvent(QResizeEvent* event) override; // the center stays the center
-        void dragEnterEvent(QDragEnterEvent* event) override;
         void dragMoveEvent(QDragMoveEvent* event) override;
         void dragLeaveEvent(QDragLeaveEvent* event) override;
         void dropEvent(QDropEvent* event) override; // files dropped on a device: sent to it
+
+        // ------------ Function ---------- //
+        void dragEnterEvent(QDragEnterEvent* event) override {if (event->mimeData()->hasUrls()) event->acceptProposedAction();};
 
     public:
         // ------------ Function ---------- //

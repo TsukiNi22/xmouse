@@ -20,11 +20,12 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xmouse/security/Crypto.hpp"
 #include "xmouse/net/link/Protocol.hpp"
-#include "xmouse/core/Tools.hpp"
+#include "xmouse/security/Crypto.hpp"
 #include "xmouse/core/hub/Hub.hpp"
+#include "xmouse/core/Tools.hpp"
 #include <QDesktopServices>
+#include <QGuiApplication>
 #include <QStandardPaths>
 #include <QClipboard>
 #include <QJsonArray>
@@ -192,11 +193,6 @@ QString xmouse::core::Hub::downloadDir(void) const
     return dir;
 }
 
-QList<xmouse::core::Transfer> xmouse::core::Hub::transfers(void) const
-{
-    return this->_transfers.values();
-}
-
 //----------------------------------------------------------------//
 /* RECEIVER */
 
@@ -353,11 +349,6 @@ void xmouse::core::Hub::failTransfer_(const QString& id, const QString& reason, 
     if (this->_clipboardTransfer == id) this->_clipboardTransfer.clear();
     this->_transfers.erase(it);
     emit this->transfersChanged();
-}
-
-void xmouse::core::Hub::cancelTransfer(const QString& id)
-{
-    this->failTransfer_(id, "cancelled", true);
 }
 
 //----------------------------------------------------------------//

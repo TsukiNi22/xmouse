@@ -21,9 +21,9 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include "xmouse/security/Crypto.hpp"
 #include "xmouse/net/link/Datagrams.hpp"
 #include "xmouse/net/link/Protocol.hpp"
+#include "xmouse/security/Crypto.hpp"
 #include <QCoreApplication>
 #include <gtest/gtest.h>
 #include <QEventLoop>

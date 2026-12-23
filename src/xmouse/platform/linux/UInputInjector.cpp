@@ -146,7 +146,7 @@ void xmouse::platform::UInputInjector::emit_(const int fd, const int type, const
     }
 }
 
-void xmouse::platform::UInputInjector::sync_(const int fd)
+void xmouse::platform::UInputInjector::sync_(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT (linux/input.h kept out of the header)
 {
     this->emit_(fd, EV_SYN, SYN_REPORT, 0);
 }

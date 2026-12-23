@@ -22,18 +22,17 @@ File Description:
 #include <utils/utils.hpp>
 #include "xmouse/security/Certificate.hpp"
 #include "xmouse/security/PairingCode.hpp"
+#include "xmouse/net/link/Protocol.hpp"
 #include "xmouse/security/Crypto.hpp"
 #include "xmouse/security/Group.hpp"
-#include "xmouse/net/link/Protocol.hpp"
 #include "xmouse/net/link/Peer.hpp"
+#include "xmouse/core/Tools.hpp"
 #include <QJsonDocument>
 #include <QSslSocket>
 #include <QDateTime>
 
 //----------------------------------------------------------------//
 /* TOOLS */
-
-_hot static inline qint64 now_ms(void) {return QDateTime::currentMSecsSinceEpoch();}
 
 _cold static QByteArray from_b64(const QJsonValue& v)
 {
@@ -52,7 +51,7 @@ xmouse::net::Peer::Peer(WebSocket* ws, const PeerContext& ctx, const bool outgoi
 : QObject(parent), _ws{ws}, _ctx{ctx}, _outgoing{outgoing}
 {
     ws->setParent(this);
-    this->_lastSeen = now_ms();
+    this->_lastSeen = core::now_ms();
     QObject::connect(ws, &WebSocket::textReceived, this, &Peer::onText_);
     QObject::connect(ws, &WebSocket::binaryReceived, this, &Peer::onBinary_);
     QObject::connect(ws, &WebSocket::closed, this, [this]() {
@@ -65,8 +64,8 @@ xmouse::net::Peer::Peer(WebSocket* ws, const PeerContext& ctx, const bool outgoi
     // Pings: the latency, and a dead link (a laptop closed, a wifi gone) noticed in XMOUSE_LINK_TIMEOUT
     this->_ping.setInterval(XMOUSE_PING_INTERVAL);
     QObject::connect(&this->_ping, &QTimer::timeout, this, [this]() {
-        if (now_ms() - this->_lastSeen > XMOUSE_LINK_TIMEOUT) {this->close("no answer for " + QString::number(XMOUSE_LINK_TIMEOUT / 1000) + " s"); return;}
-        if (this->_state == PeerState::Ready) this->sendJson(QJsonObject{{"t", "ping"}, {"ts", QString::number(now_ms())}});
+        if (core::now_ms() - this->_lastSeen > XMOUSE_LINK_TIMEOUT) {this->close("no answer for " + QString::number(XMOUSE_LINK_TIMEOUT / 1000) + " s"); return;}
+        if (this->_state == PeerState::Ready) this->sendJson(QJsonObject{{"t", "ping"}, {"ts", QString::number(core::now_ms())}});
     });
     this->_ping.start();
 }
@@ -308,7 +307,7 @@ void xmouse::net::Peer::onText_(const QString& text)
     QJsonObject o;
     QString type;
 
-    this->_lastSeen = now_ms();
+    this->_lastSeen = core::now_ms();
     if (text.size() > XMOUSE_MAX_CONTROL * 4) {this->fail_("control message too large"); return;}
     o = QJsonDocument::fromJson(text.toUtf8(), &error).object();
     if (error.error != QJsonParseError::NoError) {this->fail_("malformed message"); return;}
@@ -326,13 +325,13 @@ void xmouse::net::Peer::onText_(const QString& text)
 
     // Link keeping
     if (type == "ping") {this->sendJson(QJsonObject{{"t", "pong"}, {"ts", o.value("ts")}}); return;}
-    if (type == "pong") {this->_rtt = static_cast<int>(now_ms() - o.value("ts").toString().toLongLong()); return;}
+    if (type == "pong") {this->_rtt = static_cast<int>(core::now_ms() - o.value("ts").toString().toLongLong()); return;}
     emit this->message(o);
 }
 
 void xmouse::net::Peer::onBinary_(const QByteArray& data)
 {
-    this->_lastSeen = now_ms();
+    this->_lastSeen = core::now_ms();
     if (this->_state != PeerState::Ready || data.isEmpty()) return;
     emit this->binary(data);
 }

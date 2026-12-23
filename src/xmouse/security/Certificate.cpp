@@ -22,8 +22,8 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xmouse/security/Certificate.hpp"
-#include "xmouse/security/Crypto.hpp"
 #include "xmouse/net/web/Exposure.hpp"
+#include "xmouse/security/Crypto.hpp"
 #include <QNetworkInterface>
 #include <openssl/x509v3.h>
 #include <QSslCertificate>
@@ -117,11 +117,6 @@ static void generate(const QString& dir)
     PEM_write_bio_X509(certBio.get(), cert.get());
     write_private(dir + "/key.pem", bio_content(keyBio.get()));
     write_private(dir + "/cert.pem", bio_content(certBio.get()));
-}
-
-QByteArray xmouse::security::Certificate::fingerprintOf(const QSslCertificate& cert)
-{
-    return sha256(cert.toDer());
 }
 
 void xmouse::security::Certificate::load(const bool regenerate)

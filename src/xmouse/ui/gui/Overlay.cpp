@@ -20,9 +20,11 @@ File Description:
 
 #define _Attribute
 #define _Trigo
+#define _Math
 #include <utils/utils.hpp>
-#include "xmouse/ui/gui/Overlay.hpp"
 #include "xmouse/net/link/Protocol.hpp"
+#include "xmouse/ui/gui/Overlay.hpp"
+#include "xmouse/core/Tools.hpp"
 #include <QGuiApplication>
 #include <QPainterPath>
 #include <QFontMetrics>
@@ -45,8 +47,6 @@ File Description:
 
 //----------------------------------------------------------------//
 /* TOOLS */
-
-_hot static qint64 now_ms(void) {return QDateTime::currentMSecsSinceEpoch();}
 
 _hot static double scale_of(const QScreen* screen) {return screen ? std::clamp(screen->logicalDotsPerInch() / 96.0, 1.0, 3.0) : 1.0;}
 
@@ -93,7 +93,7 @@ _cold static QString state_text(const xmouse::core::Foreign& f, const int delay)
 // Three rings growing out of a point ("look here")
 _hot static void paint_wave(QPainter& p, const QPoint& at, const QColor& color, const double s)
 {
-    const double phase = static_cast<double>(now_ms() % PING_PERIOD) / PING_PERIOD;
+    const double phase = static_cast<double>(xmouse::core::now_ms() % PING_PERIOD) / PING_PERIOD;
 
     p.save();
     p.setBrush(Qt::NoBrush);
@@ -146,7 +146,7 @@ QRegion xmouse::ui::gui::OverlayWindow::cursorRegion_(const qint64 now) const
 
 void xmouse::ui::gui::OverlayWindow::refresh(void)
 {
-    const qint64 now = now_ms();
+    const qint64 now = core::now_ms();
     const bool animating = this->_owner.animating();
     QRegion cursors;
 
@@ -222,7 +222,7 @@ void xmouse::ui::gui::OverlayWindow::paintEvent(QPaintEvent*)
     QPainter p(this);
     const QPoint origin = this->_screen ? this->_screen->geometry().topLeft() : QPoint();
     const double s = scale_of(this->_screen);
-    const qint64 now = now_ms();
+    const qint64 now = core::now_ms();
     const QString self = this->_hub.group().self();
     const bool pointerMode = this->_hub.config().settings().foreignMode == "pointer";
     QFont font = this->font();
@@ -351,7 +351,7 @@ QPoint xmouse::ui::gui::Overlay::toLocal(const QPoint& global) const
 
 bool xmouse::ui::gui::Overlay::fading(void) const
 {
-    const qint64 now = now_ms();
+    const qint64 now = core::now_ms();
 
     for (const core::Foreign& f: this->_hub.foreign()) {
         const double alpha = idle_alpha(f, now);
@@ -372,7 +372,7 @@ bool xmouse::ui::gui::Overlay::animating(void) const
 
 void xmouse::ui::gui::Overlay::tick_(void)
 {
-    const qint64 now = now_ms();
+    const qint64 now = core::now_ms();
     const QString self = this->_hub.group().self();
     const std::function<void(const QString&, const QPoint&)> sample = [this, now](const QString& id, const QPoint& at) {
         QList<QPair<qint64, QPoint>>& points = this->_trails[id];
@@ -395,7 +395,7 @@ void xmouse::ui::gui::Overlay::tick_(void)
 
 void xmouse::ui::gui::Overlay::refresh(void)
 {
-    const qint64 since = now_ms() - this->_lastFrame;
+    const qint64 since = core::now_ms() - this->_lastFrame;
 
     // One frame per refresh of the screen at most: at once when the last one is old enough (no added latency),
     // else at the next refresh with the latest state (the moves and the predictions come up to 250 times a second)
@@ -406,7 +406,7 @@ void xmouse::ui::gui::Overlay::refresh(void)
 
 void xmouse::ui::gui::Overlay::draw_(void)
 {
-    const qint64 now = now_ms();
+    const qint64 now = core::now_ms();
     qint64 wake = -1;
 
     this->_lastFrame = now;

@@ -53,21 +53,6 @@ void xmouse::security::PairingCode::rotate(void)
     emit this->changed(this->display());
 }
 
-bool xmouse::security::PairingCode::checkPlain(const QString& code) const
-{
-    return constant_equal(normalize_code(code).toUtf8(), this->_code.toUtf8());
-}
-
-bool xmouse::security::PairingCode::checkProof(const QByteArray& transcript, const QByteArray& proof) const
-{
-    return constant_equal(hmac_sha256(this->_key, transcript), proof);
-}
-
-QByteArray xmouse::security::PairingCode::serverProof(const QByteArray& transcript) const
-{
-    return hmac_sha256(this->_key, transcript);
-}
-
 QString xmouse::security::PairingCode::display(void) const
 {
     QString out;

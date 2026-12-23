@@ -56,7 +56,9 @@ class WindowViewer final: public QWidget {
 
         // ---------- Pre-Function -------- //
         _hot _nodiscard QPoint toSource_(const QPointF& widget) const; // widget pixels -> window pixels on its device
-        _hot void send_(const QJsonObject& input);
+
+        // ------------ Function ---------- //
+        _hot inline void send_(const QJsonObject& input) {this->_hub.streamInput(this->_stream, input);};
 
     protected:
         // ---------- Pre-Function -------- //

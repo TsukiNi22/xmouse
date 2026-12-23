@@ -21,21 +21,11 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/net/link/Protocol.hpp"
-#include "xmouse/core/Tools.hpp"
 #include "xmouse/core/hub/Hub.hpp"
-#include <QJsonArray>
+#include "xmouse/core/Tools.hpp"
 
 //----------------------------------------------------------------//
 /* TOOLS */
-
-// An IPv4 peer seen through a dual stack socket (::ffff:a.b.c.d): the udp socket is IPv4
-_cold static QHostAddress plain_address(const QHostAddress& address)
-{
-    bool ok = false;
-    const quint32 v4 = address.toIPv4Address(&ok);
-
-    return ok ? QHostAddress(v4) : address;
-}
 
 _hot static QByteArray relay_binary(const QString& to, const QString& from, const int hops, const QByteArray& inner)
 {
@@ -63,11 +53,6 @@ xmouse::core::Route xmouse::core::Hub::routeTo_(const QString& id) const
     for (const Pad& p: this->_pads)
         if (p.display && p.screenOn) pads.insert(p.id);
     return route_to(this->_state, online, pads, this->_group.self(), id);
-}
-
-bool xmouse::core::Hub::reachable(const QString& id) const
-{
-    return this->routeTo_(id).kind != RouteKind::None;
 }
 
 QStringList xmouse::core::Hub::links_(void) const

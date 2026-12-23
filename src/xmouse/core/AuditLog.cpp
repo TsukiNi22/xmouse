@@ -76,8 +76,3 @@ QList<QJsonObject> xmouse::core::AuditLog::recent(const int count) const
 
     return this->_recent.mid(std::max<qsizetype>(0, size - count));
 }
-
-QString xmouse::core::AuditLog::currentFile(void) const
-{
-    return this->_dir + "/audit-" + QDateTime::currentDateTime().toString("yyyy-MM-dd") + ".jsonl";
-}

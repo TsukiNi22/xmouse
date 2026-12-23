@@ -30,10 +30,10 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xmouse/security/Crypto.hpp"
 #include "xmouse/net/link/Protocol.hpp"
-#include "xmouse/core/Tools.hpp"
+#include "xmouse/security/Crypto.hpp"
 #include "xmouse/core/hub/Hub.hpp"
+#include "xmouse/core/Tools.hpp"
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QClipboard>
@@ -101,11 +101,6 @@ QList<xmouse::core::Pad> xmouse::core::Hub::pads(void) const
 
     std::sort(out.begin(), out.end(), [](const Pad& a, const Pad& b) {return a.name.toLower() < b.name.toLower();});
     return out;
-}
-
-QString xmouse::core::Hub::padOf_(const net::WebSocket* ws) const
-{
-    return ws ? ws->property("xmouse_pad").toString() : QString();
 }
 
 //----------------------------------------------------------------//

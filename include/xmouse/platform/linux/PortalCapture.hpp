@@ -91,6 +91,7 @@ class PortalCapture final: public IInputCapture, protected QDBusContext {
         void fail_(const QString& error);
 
     private slots:
+        // ---------- Pre-Function -------- //
         void onResponse_(const uint code, const QVariantMap& results); // org.freedesktop.portal.Request.Response
         void onActivated_(const QDBusObjectPath& session, const QVariantMap& options);
         void onDeactivated_(const QDBusObjectPath& session, const QVariantMap& options);

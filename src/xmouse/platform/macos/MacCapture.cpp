@@ -103,7 +103,7 @@ void xmouse::platform::MacCapture::stop(void)
     this->_tap = nullptr;
 }
 
-void xmouse::platform::MacCapture::reenable_(void)
+void xmouse::platform::MacCapture::reenable_(void) // xstyle: ignore CPP-SINGLE-STATEMENT (CoreGraphics kept out of the header)
 {
     if (this->_tap) CGEventTapEnable(static_cast<CFMachPortRef>(this->_tap), true);
 }

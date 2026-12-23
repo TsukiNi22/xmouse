@@ -20,9 +20,9 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xmouse/security/Crypto.hpp"
 #include "xmouse/net/web/WebSocket.hpp"
 #include "xmouse/net/link/Protocol.hpp"
+#include "xmouse/security/Crypto.hpp"
 #include <QCryptographicHash>
 #include <QSslConfiguration>
 #include <QSslSocket>
@@ -216,12 +216,12 @@ void xmouse::net::WebSocket::sendFrame_(const int opcode, const QByteArray& payl
     this->_socket->write(frame);
 }
 
-void xmouse::net::WebSocket::sendText(const QString& text)
+void xmouse::net::WebSocket::sendText(const QString& text) // xstyle: ignore CPP-SINGLE-STATEMENT (opcodes of this file)
 {
     if (this->isOpen()) this->sendFrame_(OP_TEXT, text.toUtf8());
 }
 
-void xmouse::net::WebSocket::sendBinary(const QByteArray& data)
+void xmouse::net::WebSocket::sendBinary(const QByteArray& data) // xstyle: ignore CPP-SINGLE-STATEMENT (opcodes of this file)
 {
     if (this->isOpen()) this->sendFrame_(OP_BINARY, data);
 }
@@ -245,19 +245,4 @@ void xmouse::net::WebSocket::abort(void)
 {
     this->_closing = true;
     if (this->_socket) this->_socket->abort();
-}
-
-QHostAddress xmouse::net::WebSocket::peerAddress(void) const
-{
-    return this->_socket ? this->_socket->peerAddress() : QHostAddress();
-}
-
-qint64 xmouse::net::WebSocket::pendingBytes(void) const
-{
-    return this->_socket ? this->_socket->bytesToWrite() + this->_socket->encryptedBytesToWrite() : 0;
-}
-
-QSslSocket* xmouse::net::WebSocket::socket(void) const
-{
-    return this->_socket;
 }
