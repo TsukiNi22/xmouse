@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/platform/linux/XkbLayout.hpp"
-#include "xmouse/platform/Keymap.hpp"
+#include "xmouse/desktop/input/Keymap.hpp"
 #include <QRegularExpression>
 #include <linux/input.h>
 #include <QStringList>

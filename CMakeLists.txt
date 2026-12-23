@@ -120,7 +120,7 @@ add_compile_options(
 # Executable only (never in the library)
 set(SRC
     # Entry
-    src/xmouse/main.cpp
+    src/xmouse/app/main.cpp
 )
 
 # Windows: the icon and the version of xmouse.exe (resource compiled by windres)
@@ -133,24 +133,24 @@ endif()
 # Shared by the executable and the library (the <name>_lib target when both exist)
 set(SRC_SHARED
     # Entry
-    src/xmouse/Node-init.cpp
+    src/xmouse/app/Node-init.cpp
 
     # Main
-    src/xmouse/Node.cpp
+    src/xmouse/app/Node.cpp
 
     ## Core (sub-part: core)
     src/xmouse/core/Config.cpp
     src/xmouse/core/AuditLog.cpp
     src/xmouse/core/State.cpp
-    src/xmouse/core/Layout.cpp
-    src/xmouse/core/Routing.cpp
-    src/xmouse/core/Hub.cpp
-    src/xmouse/core/Hub-cursor.cpp
-    src/xmouse/core/Hub-foreign.cpp
-    src/xmouse/core/Hub-route.cpp
-    src/xmouse/core/Hub-files.cpp
-    src/xmouse/core/Hub-pads.cpp
-    src/xmouse/core/Hub-windows.cpp
+    src/xmouse/core/layout/Layout.cpp
+    src/xmouse/core/layout/Routing.cpp
+    src/xmouse/core/hub/Hub.cpp
+    src/xmouse/core/hub/cursor.cpp
+    src/xmouse/core/hub/foreign.cpp
+    src/xmouse/core/hub/route.cpp
+    src/xmouse/core/hub/files.cpp
+    src/xmouse/core/hub/pads.cpp
+    src/xmouse/core/hub/windows.cpp
 
     ## Security (sub-part: security)
     src/xmouse/security/Crypto.cpp
@@ -159,30 +159,30 @@ set(SRC_SHARED
     src/xmouse/security/Group.cpp
 
     ## Network (sub-part: net)
-    src/xmouse/net/Protocol.cpp
-    src/xmouse/net/WebSocket.cpp
-    src/xmouse/net/Datagrams.cpp
-    src/xmouse/net/Server.cpp
-    src/xmouse/net/Exposure.cpp
-    src/xmouse/net/Peer.cpp
-    src/xmouse/net/Mesh.cpp
+    src/xmouse/net/link/Protocol.cpp
+    src/xmouse/net/web/WebSocket.cpp
+    src/xmouse/net/link/Datagrams.cpp
+    src/xmouse/net/web/Server.cpp
+    src/xmouse/net/web/Exposure.cpp
+    src/xmouse/net/link/Peer.cpp
+    src/xmouse/net/link/Mesh.cpp
 
     ## Platform (sub-part: platform)
-    src/xmouse/platform/InputInjector.cpp
-    src/xmouse/platform/Keymap.cpp
-    src/xmouse/platform/Clipboard.cpp
-    src/xmouse/platform/InputCapture.cpp
-    src/xmouse/platform/GrabCapture.cpp
-    src/xmouse/platform/WindowSharing.cpp
+    src/xmouse/desktop/input/InputInjector.cpp
+    src/xmouse/desktop/input/Keymap.cpp
+    src/xmouse/desktop/Clipboard.cpp
+    src/xmouse/desktop/input/InputCapture.cpp
+    src/xmouse/desktop/input/GrabCapture.cpp
+    src/xmouse/desktop/window/WindowSharing.cpp
 
     ## Interface (sub-part: ui)
     src/xmouse/ui/Ui.cpp
-    src/xmouse/ui/gui/Theme.cpp
+    src/xmouse/ui/gui/theme/Theme.cpp
     src/xmouse/ui/gui/Overlay.cpp
     src/xmouse/ui/gui/LayoutView.cpp
     src/xmouse/ui/gui/WindowViewer.cpp
     src/xmouse/ui/gui/DropShelf.cpp
-    src/xmouse/ui/gui/MainWindow.cpp
+    src/xmouse/ui/gui/window/MainWindow.cpp
     src/xmouse/ui/tty/Tui.cpp
 
     ## Third party (sub-part: third_party)
@@ -234,22 +234,22 @@ endif()
 # Headers of the Q_OBJECT classes: given to the targets so that AUTOMOC finds them (include/ and src/ are split)
 set(HDR_MOC
     ${CMAKE_SOURCE_DIR}/include/xmouse/core/AuditLog.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/core/Hub.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/net/Peer.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/net/Mesh.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/platform/IInputCapture.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/platform/GrabCapture.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/net/Exposure.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/net/Server.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/net/WebSocket.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/net/Datagrams.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/platform/Clipboard.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/core/hub/Hub.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/net/link/Peer.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/net/link/Mesh.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/desktop/input/IInputCapture.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/desktop/input/GrabCapture.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/net/web/Exposure.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/net/web/Server.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/net/web/WebSocket.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/net/link/Datagrams.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/desktop/Clipboard.hpp
     ${CMAKE_SOURCE_DIR}/include/xmouse/security/PairingCode.hpp
     ${CMAKE_SOURCE_DIR}/include/xmouse/ui/gui/Overlay.hpp
     ${CMAKE_SOURCE_DIR}/include/xmouse/ui/gui/LayoutView.hpp
     ${CMAKE_SOURCE_DIR}/include/xmouse/ui/gui/WindowViewer.hpp
     ${CMAKE_SOURCE_DIR}/include/xmouse/ui/gui/DropShelf.hpp
-    ${CMAKE_SOURCE_DIR}/include/xmouse/ui/gui/MainWindow.hpp
+    ${CMAKE_SOURCE_DIR}/include/xmouse/ui/gui/window/MainWindow.hpp
     ${CMAKE_SOURCE_DIR}/include/xmouse/ui/tty/Tui.hpp
 )
 list(APPEND SRC_SHARED ${HDR_MOC})

@@ -25,14 +25,14 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>      // _cold, _hot, _nodiscard
-    #include "../../core/Hub.hpp"   // xmouse::core::Hub
-    #include <QPushButton>          // QPushButton
-    #include <QWidget>              // QWidget
-    #include <QString>              // QString
-    #include <QImage>               // QImage
-    #include <QLabel>               // QLabel
-    #include <QRect>                // QRect
+    #include <utils/utils.hpp>          // _cold, _hot, _nodiscard
+    #include "../../core/hub/Hub.hpp"   // xmouse::core::Hub
+    #include <QPushButton>              // QPushButton
+    #include <QWidget>                  // QWidget
+    #include <QString>                  // QString
+    #include <QImage>                   // QImage
+    #include <QLabel>                   // QLabel
+    #include <QRect>                    // QRect
 
 namespace xmouse::ui::gui { // namespace start
 

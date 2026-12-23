@@ -22,7 +22,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/platform/windows/SendInputInjector.hpp"
-#include "xmouse/platform/Keymap.hpp"
+#include "xmouse/desktop/input/Keymap.hpp"
 #include <optional>
 
 #ifndef MAPVK_VSC_TO_VK_EX

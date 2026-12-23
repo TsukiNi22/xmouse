@@ -25,11 +25,11 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>        // _cold, _hot, _nodiscard
-    #include "../IInputInjector.hpp"  // xmouse::platform::IInputInjector
-    #include <QString>                // QString
-    #include <QPoint>                 // QPoint
-    #include <QSet>                   // QSet
+    #include <utils/utils.hpp>                         // _cold, _hot, _nodiscard
+    #include "../../desktop/input/IInputInjector.hpp"  // xmouse::platform::IInputInjector
+    #include <QString>                                 // QString
+    #include <QPoint>                                  // QPoint
+    #include <QSet>                                    // QSet
 
 namespace xmouse::platform { // namespace start
 

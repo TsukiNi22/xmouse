@@ -27,11 +27,11 @@ File Description:
 #endif
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xmouse/ui/gui/MainWindow.hpp"
+#include "xmouse/ui/gui/window/MainWindow.hpp"
 #include "xmouse/ui/gui/Overlay.hpp"
-#include "xmouse/ui/gui/Theme.hpp"
+#include "xmouse/ui/gui/theme/Theme.hpp"
 #include "xmouse/ui/tty/Tui.hpp"
-#include "xmouse/core/Hub.hpp"
+#include "xmouse/core/hub/Hub.hpp"
 #include "xmouse/ui/Ui.hpp"
 #include <QCoreApplication>
 #include <QApplication>

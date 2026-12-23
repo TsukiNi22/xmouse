@@ -25,10 +25,10 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>          // _cold, _nodiscard
-    #include "../IInputCapture.hpp"     // xmouse::platform::IInputCapture
-    #include <windows.h>                // HHOOK, POINT
-    #include <QPoint>                   // QPoint
+    #include <utils/utils.hpp>                           // _cold, _nodiscard
+    #include "../../desktop/input/IInputCapture.hpp"     // xmouse::platform::IInputCapture
+    #include <windows.h>                                 // HHOOK, POINT
+    #include <QPoint>                                    // QPoint
 
 namespace xmouse::platform { // namespace start
 

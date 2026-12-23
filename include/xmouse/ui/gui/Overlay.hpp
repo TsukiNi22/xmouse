@@ -26,16 +26,16 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>          // _cold, _hot
-    #include "../../core/Hub.hpp"       // xmouse::core::Hub, xmouse::core::Foreign
-    #include <QPointer>                 // QPointer
-    #include <QRegion>                  // QRegion
-    #include <QWidget>                  // QWidget
-    #include <QScreen>                  // QScreen
-    #include <QTimer>                   // QTimer
-    #include <QHash>                    // QHash
-    #include <QList>                    // QList
-    #include <QPair>                    // QPair
+    #include <utils/utils.hpp>              // _cold, _hot
+    #include "../../core/hub/Hub.hpp"       // xmouse::core::Hub, xmouse::core::Foreign
+    #include <QPointer>                     // QPointer
+    #include <QRegion>                      // QRegion
+    #include <QWidget>                      // QWidget
+    #include <QScreen>                      // QScreen
+    #include <QTimer>                       // QTimer
+    #include <QHash>                        // QHash
+    #include <QList>                        // QList
+    #include <QPair>                        // QPair
 
 namespace xmouse::ui::gui { // namespace start
 

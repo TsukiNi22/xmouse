@@ -25,13 +25,13 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>          // _cold, _hot, _nodiscard
-    #include "../../core/Hub.hpp"       // xmouse::core::Hub
-    #include <QWidget>                  // QWidget
-    #include <QPointF>                  // QPointF
-    #include <QString>                  // QString
-    #include <QTimer>                   // QTimer
-    #include <QPoint>                   // QPoint
+    #include <utils/utils.hpp>              // _cold, _hot, _nodiscard
+    #include "../../core/hub/Hub.hpp"       // xmouse::core::Hub
+    #include <QWidget>                      // QWidget
+    #include <QPointF>                      // QPointF
+    #include <QString>                      // QString
+    #include <QTimer>                       // QTimer
+    #include <QPoint>                       // QPoint
 
 namespace xmouse::ui::gui { // namespace start
 

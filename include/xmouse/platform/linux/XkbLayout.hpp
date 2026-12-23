@@ -25,11 +25,11 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>      // _hot, _cold, _nodiscard
-    #include "../Keymap.hpp"        // xmouse::platform::LockKeys
-    #include <optional>             // std::optional
-    #include <QString>              // QString
-    #include <QHash>                // QHash
+    #include <utils/utils.hpp>                     // _hot, _cold, _nodiscard
+    #include "../../desktop/input/Keymap.hpp"      // xmouse::platform::LockKeys
+    #include <optional>                            // std::optional
+    #include <QString>                             // QString
+    #include <QHash>                               // QHash
 
 namespace xmouse::platform { // namespace start
 //----------------------------------------------------------------//

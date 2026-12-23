@@ -22,7 +22,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xmouse/platform/linux/PortalCapture.hpp"
 #include "xmouse/security/Crypto.hpp"
-#include "xmouse/platform/Keymap.hpp"
+#include "xmouse/desktop/input/Keymap.hpp"
 #include "xmouse/core/Config.hpp"
 #include <linux/input-event-codes.h>
 #include <QDBusUnixFileDescriptor>

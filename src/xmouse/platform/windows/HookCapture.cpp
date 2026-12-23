@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/platform/windows/HookCapture.hpp"
-#include "xmouse/platform/Keymap.hpp"
+#include "xmouse/desktop/input/Keymap.hpp"
 #include <QMetaObject>
 #include <windows.h>
 

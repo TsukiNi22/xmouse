@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/platform/linux/UInputInjector.hpp"
-#include "xmouse/platform/Keymap.hpp"
+#include "xmouse/desktop/input/Keymap.hpp"
 #include <linux/uinput.h>
 #include <sys/ioctl.h>
 #include <algorithm>

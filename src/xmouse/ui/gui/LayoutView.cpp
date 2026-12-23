@@ -21,8 +21,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/ui/gui/LayoutView.hpp"
-#include "xmouse/ui/gui/Theme.hpp"
-#include "xmouse/net/Protocol.hpp"
+#include "xmouse/ui/gui/theme/Theme.hpp"
+#include "xmouse/net/link/Protocol.hpp"
 #include <QContextMenuEvent>
 #include <QFontMetrics>
 #include <QInputDialog>

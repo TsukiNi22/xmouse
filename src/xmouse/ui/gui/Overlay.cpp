@@ -22,7 +22,7 @@ File Description:
 #define _Trigo
 #include <utils/utils.hpp>
 #include "xmouse/ui/gui/Overlay.hpp"
-#include "xmouse/net/Protocol.hpp"
+#include "xmouse/net/link/Protocol.hpp"
 #include <QGuiApplication>
 #include <QPainterPath>
 #include <QFontMetrics>

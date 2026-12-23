@@ -23,7 +23,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xmouse/security/Certificate.hpp"
 #include "xmouse/security/Crypto.hpp"
-#include "xmouse/net/Exposure.hpp"
+#include "xmouse/net/web/Exposure.hpp"
 #include <QNetworkInterface>
 #include <openssl/x509v3.h>
 #include <QSslCertificate>

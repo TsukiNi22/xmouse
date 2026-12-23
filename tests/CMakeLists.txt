@@ -42,26 +42,26 @@ endif()
 
 set(SRC
     # Main
-    xmouse/Node.cpp
+    xmouse/app/Node.cpp
 
     ## Core (sub-part: core)
     xmouse/core/State.cpp
-    xmouse/core/Layout.cpp
-    xmouse/core/Routing.cpp
+    xmouse/core/layout/Layout.cpp
+    xmouse/core/layout/Routing.cpp
     xmouse/core/Tools.cpp
 
     ## Security (sub-part: security)
     xmouse/security/Group.cpp
 
     ## Network (sub-part: net)
-    xmouse/net/Mesh.cpp
-    xmouse/net/Datagrams.cpp
+    xmouse/net/link/Mesh.cpp
+    xmouse/net/link/Datagrams.cpp
 
     ## Platform (sub-part: platform)
-    xmouse/platform/Keymap.cpp
+    xmouse/desktop/input/Keymap.cpp
 )
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    list(APPEND SRC xmouse/platform/XkbLayout.cpp) # Platform (sub-part: platform, the keyboard layout of linux)
+    list(APPEND SRC xmouse/platform/linux/XkbLayout.cpp) # Platform (sub-part: platform, the keyboard layout of linux)
 endif()
 add_executable(${TARGET} ${SRC} ${SRC_PROJECT})
 

@@ -21,8 +21,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xmouse/ui/gui/WindowViewer.hpp"
-#include "xmouse/platform/Keymap.hpp"
-#include "xmouse/ui/gui/Theme.hpp"
+#include "xmouse/desktop/input/Keymap.hpp"
+#include "xmouse/ui/gui/theme/Theme.hpp"
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QCloseEvent>
