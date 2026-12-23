@@ -15,7 +15,6 @@ package io.github.tsukini22.xmouse;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.PendingIntent;
 import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -58,19 +57,16 @@ import android.widget.ScrollView;
 import android.widget.Toast;
 
 import io.github.tsukini22.xmouse.core.Node;
+import io.github.tsukini22.xmouse.net.Pinned;
+import io.github.tsukini22.xmouse.net.Updater;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.URL;
 import java.security.MessageDigest;
 import java.util.List;
 import java.util.Locale;
 
-import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
     // ---------------------------------------------------------------- //
@@ -80,7 +76,6 @@ public class MainActivity extends Activity {
     private static final int DEFAULT_PORT = 47900;
     private static final int CAMERA_REQUEST = 7;
     private static final String SCANNER = "https://appassets.androidplatform.net"; // local origin of the scanner page (assets)
-    private static final String PAGES = "https://tsukini22.github.io/xmouse/app/"; // the app on the xmouse website (version.json, xmouse.apk)
 
     /* palette (dark tokens of the panel) */
     private static final int BG = Color.parseColor("#0f1214");
@@ -98,6 +93,7 @@ public class MainActivity extends Activity {
     private FrameLayout _root;
     private WebView _web;
     private String _pendingCode = ""; // code of a link, given to the pad page once
+    private Updater _updater;
     private long _lastUpdateCheck = 0; // ms: checked at every launch / return to the app (10 min at most between two)
 
     // ---------------------------------------------------------------- //
@@ -107,6 +103,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         this._prefs = this.getSharedPreferences(PREFS, MODE_PRIVATE);
+        this._updater = new Updater(this, this.version(), this::updateDevice, this::tr);
         this._root = new FrameLayout(this);
         this._root.setBackgroundColor(BG);
         // Android 15+ draws the apps under the status and navigation bars (edge to edge): the content keeps their room,
@@ -128,7 +125,7 @@ public class MainActivity extends Activity {
         String trace;
         if (!file.exists()) return;
         try (InputStream in = new FileInputStream(file)) {
-            trace = new String(readAll(in, 65536), "UTF-8");
+            trace = new String(Updater.readAll(in, 65536), "UTF-8");
         } catch (Exception e) {
             trace = "";
         }
@@ -535,24 +532,12 @@ public class MainActivity extends Activity {
         String link = node.joinLink();
         if (link.equals(this._qrLink) && this._qrBitmap != null) return;
         try {
-            this._qrBitmap = qrBitmap(link);
+            this._qrBitmap = Qr.bitmap(link);
             this._qrLink = link;
         } catch (Exception e) {
             this._qrBitmap = null; // a link too long for a QR code: the link button stays
         }
         if (this._qrImage != null) this._qrImage.setImageBitmap(this._qrBitmap);
-    }
-
-    // Black modules on white with the quiet zone of 4 modules, 8 px a module
-    private static Bitmap qrBitmap(String text) {
-        Qr qr = Qr.encode(text, Qr.MEDIUM);
-        int quiet = 4;
-        int scale = 8;
-        int width = (qr.size + 2 * quiet) * scale;
-        int[] pixels = new int[width * width];
-        for (int y = 0; y < width; y++)
-            for (int x = 0; x < width; x++) pixels[y * width + x] = qr.dark(x / scale - quiet, y / scale - quiet) ? Color.BLACK : Color.WHITE;
-        return Bitmap.createBitmap(pixels, width, width, Bitmap.Config.ARGB_8888);
     }
 
     // Nothing listens until Connect: the network waits, this phone stays a member
@@ -624,7 +609,7 @@ public class MainActivity extends Activity {
         card.addView(row);
         card.addView(this.toggle(this.tr("Private mode: the cursors of the others pass over this screen without touching anything", "Mode privé : les curseurs des autres passent sur cet écran sans rien toucher"), "private", false, null));
         card.addView(this.toggle(this.tr("Check for updates at every launch", "Chercher les mises à jour à chaque lancement"), "autoUpdate", true, null));
-        card.addView(this.button(this.tr("Check for updates now", "Chercher les mises à jour maintenant"), v -> this.checkUpdate(true)));
+        card.addView(this.button(this.tr("Check for updates now", "Chercher les mises à jour maintenant"), v -> this._updater.checkUpdate(true)));
         card.addView(this.text(this.tr("Version ", "Version ") + this.version() + this.tr(" - updates from the xmouse website and the computers of the network", " - mises à jour depuis le site xmouse et les ordinateurs du réseau"), 13, MUTED));
     }
 
@@ -730,7 +715,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (origin.equals("https://" + uri.getHost() + ":" + (uri.getPort() > 0 ? uri.getPort() : 443))) {
-                    if (uri.getPath() != null && uri.getPath().startsWith("/app/xmouse.apk")) {MainActivity.this.checkUpdate(true); return true;}
+                    if (uri.getPath() != null && uri.getPath().startsWith("/app/xmouse.apk")) {MainActivity.this._updater.checkUpdate(true); return true;}
                     return false;
                 }
                 try {MainActivity.this.startActivity(new Intent(Intent.ACTION_VIEW, uri));} catch (Exception e) { /* no browser */ }
@@ -764,7 +749,7 @@ public class MainActivity extends Activity {
         if (!this._prefs.getBoolean("autoUpdate", true)) return;
         if (now - this._lastUpdateCheck < 10 * 60 * 1000) return;
         this._lastUpdateCheck = now;
-        this.checkUpdate(false);
+        this._updater.checkUpdate(false);
     }
 
     // The screen stays lent (phantom) as long as the person wants it and the overlay is allowed
@@ -801,7 +786,7 @@ public class MainActivity extends Activity {
         // Phantom (the cursors drawn, "Display over other apps") or touch (Accessibility: their clicks become touches)
         @JavascriptInterface public void lendScreen() {MainActivity.this._ui.post(MainActivity.this::lendScreenDialog);}
 
-        @JavascriptInterface public void checkUpdate() {MainActivity.this._ui.post(() -> MainActivity.this.checkUpdate(true));}
+        @JavascriptInterface public void checkUpdate() {MainActivity.this._ui.post(() -> MainActivity.this._updater.checkUpdate(true));}
 
         @JavascriptInterface public void changeDevice() {
             MainActivity.this._ui.post(MainActivity.this::showHome);
@@ -915,30 +900,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // x.y.z.n compared number by number
-    private static int compareVersions(String a, String b) {
-        String[] x = a.split("\\.");
-        String[] y = b.split("\\.");
-        for (int i = 0; i < Math.max(x.length, y.length); ++i) {
-            long p = 0;
-            long q = 0;
-            try {p = i < x.length ? Long.parseLong(x[i].replaceAll("[^0-9]", "")) : 0;} catch (Exception e) { /* 0 */ }
-            try {q = i < y.length ? Long.parseLong(y[i].replaceAll("[^0-9]", "")) : 0;} catch (Exception e) { /* 0 */ }
-            if (p != q) return p < q ? -1 : 1;
-        }
-        return 0;
-    }
-
-    private static byte[] readAll(InputStream in, int max) throws Exception {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buffer = new byte[65536];
-        for (int n; (n = in.read(buffer)) > 0;) {
-            out.write(buffer, 0, n);
-            if (out.size() > max) throw new Exception("too big");
-        }
-        return out.toByteArray();
-    }
-
     // Where a device carries the newest app: a computer of the network of this phone, else the paired computer
     private String[] updateDevice() {
         Node node = NodeService.node();
@@ -946,113 +907,5 @@ public class MainActivity extends Activity {
         if (source != null) return source;
         if (!this.host().isEmpty() && !this.pin().isEmpty()) return new String[]{this.host(), this.pin()};
         return null;
-    }
-
-    // The newest of the xmouse website (independent of any device) and the device; the same version: the device (LAN)
-    private void checkUpdate(boolean asked) {
-        final String[] device = this.updateDevice();
-        new Thread(() -> {
-            String fromDevice = "";
-            String fromPages = "";
-            String sha256 = "";
-            if (device != null) {
-                try {
-                    HttpsURLConnection c = Pinned.open(device[0] + "/app/version", device[1]);
-                    if (c.getResponseCode() == 200) {
-                        try (InputStream in = c.getInputStream()) {fromDevice = new String(readAll(in, 64), "UTF-8").trim();}
-                    }
-                    c.disconnect();
-                } catch (Exception e) {
-                    fromDevice = "";
-                }
-            }
-            try {
-                HttpsURLConnection c = (HttpsURLConnection) new URL(PAGES + "version.json").openConnection();
-                c.setConnectTimeout(Pinned.TIMEOUT);
-                c.setReadTimeout(Pinned.TIMEOUT);
-                c.setUseCaches(false);
-                if (c.getResponseCode() == 200) {
-                    try (InputStream in = c.getInputStream()) {
-                        org.json.JSONObject o = new org.json.JSONObject(new String(readAll(in, 4096), "UTF-8"));
-                        fromPages = o.optString("version", "");
-                        sha256 = o.optString("sha256", "").toLowerCase(Locale.ROOT);
-                    }
-                }
-                c.disconnect();
-            } catch (Exception e) {
-                fromPages = "";
-            }
-            final boolean pages = !fromPages.isEmpty() && sha256.length() == 64 && (fromDevice.isEmpty() || compareVersions(fromPages, fromDevice) > 0);
-            final String latest = pages ? fromPages : fromDevice;
-            final String hash = sha256;
-            this._ui.post(() -> {
-                if (latest.isEmpty() || compareVersions(latest, this.version()) <= 0) {
-                    if (asked) Toast.makeText(this, latest.isEmpty() && device == null ? this.tr("No update source reachable (website, device)", "Aucune source de mise à jour joignable (site, appareil)")
-                        : this.tr("xmouse is up to date (", "xmouse est à jour (") + this.version() + ")", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                new AlertDialog.Builder(this)
-                    .setTitle(this.tr("Update available", "Mise à jour disponible"))
-                    .setMessage(this.version() + " -> " + latest + "\n\n" + (pages
-                        ? this.tr("From the xmouse website (its sha256 checked, the same signature as this app).", "Depuis le site xmouse (son sha256 vérifié, la même signature que cette appli).")
-                        : this.tr("From the device (its pinned certificate).", "Depuis l'appareil (son certificat épinglé).")))
-                    .setPositiveButton(this.tr("Update", "Mettre à jour"), (d, w) -> {
-                        if (pages) this.downloadAndInstall(PAGES + "xmouse.apk", "", hash);
-                        else this.downloadAndInstall(device[0] + "/app/xmouse.apk", device[1], "");
-                    })
-                    .setNegativeButton(this.tr("Later", "Plus tard"), null)
-                    .show();
-            });
-        }).start();
-    }
-
-    // From the device (pinned TLS) or the website (system TLS, then its sha256)
-    private void downloadAndInstall(String url, String fp, String sha256) {
-        Toast.makeText(this, this.tr("Downloading the update...", "Téléchargement de la mise à jour..."), Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            try {
-                File apk = new File(this.getCacheDir(), "xmouse.apk");
-                HttpsURLConnection c = fp.isEmpty() ? (HttpsURLConnection) new URL(url).openConnection() : Pinned.open(url, fp);
-                c.setConnectTimeout(Pinned.TIMEOUT);
-                c.setReadTimeout(60000);
-                c.setUseCaches(false);
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
-                    byte[] buffer = new byte[65536];
-                    for (int n; (n = in.read(buffer)) > 0;) out.write(buffer, 0, n);
-                }
-                c.disconnect();
-                if (!sha256.isEmpty()) {
-                    try (InputStream in = new FileInputStream(apk)) {
-                        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-                        byte[] buffer = new byte[65536];
-                        for (int n; (n = in.read(buffer)) > 0;) digest.update(buffer, 0, n);
-                        StringBuilder hex = new StringBuilder();
-                        for (byte b: digest.digest()) hex.append(String.format("%02x", b & 0xff));
-                        if (!hex.toString().equals(sha256)) throw new Exception("the downloaded app does not match its sha256");
-                    }
-                }
-                this.install(apk);
-            } catch (Exception e) {
-                this._ui.post(() -> Toast.makeText(this, this.tr("Update failed: ", "Échec de la mise à jour : ") + e.getMessage(), Toast.LENGTH_LONG).show());
-            }
-        }).start();
-    }
-
-    private void install(File apk) throws Exception {
-        PackageInstaller installer = this.getPackageManager().getPackageInstaller();
-        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setAppPackageName(this.getPackageName());
-        int id = installer.createSession(params);
-        try (PackageInstaller.Session session = installer.openSession(id)) {
-            try (InputStream in = new FileInputStream(apk); OutputStream out = session.openWrite("xmouse.apk", 0, apk.length())) {
-                byte[] buffer = new byte[65536];
-                for (int n; (n = in.read(buffer)) > 0;) out.write(buffer, 0, n);
-                session.fsync(out);
-            }
-            Intent intent = new Intent(this, InstallReceiver.class);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-            PendingIntent pending = PendingIntent.getBroadcast(this, id, intent, flags);
-            session.commit(pending.getIntentSender());
-        }
     }
 }

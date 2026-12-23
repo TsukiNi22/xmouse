@@ -399,4 +399,16 @@ final class Qr {
     }
 
     private static boolean bit(int x, int i) {return ((x >>> i) & 1) != 0;}
+
+    // Black modules on white with the quiet zone of 4 modules, 8 px a module
+    static android.graphics.Bitmap bitmap(String text) {
+        Qr qr = Qr.encode(text, Qr.MEDIUM);
+        int quiet = 4;
+        int scale = 8;
+        int width = (qr.size + 2 * quiet) * scale;
+        int[] pixels = new int[width * width];
+        for (int y = 0; y < width; y++)
+            for (int x = 0; x < width; x++) pixels[y * width + x] = qr.dark(x / scale - quiet, y / scale - quiet) ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
+        return android.graphics.Bitmap.createBitmap(pixels, width, width, android.graphics.Bitmap.Config.ARGB_8888);
+    }
 }

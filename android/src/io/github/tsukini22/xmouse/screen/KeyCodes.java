@@ -2,7 +2,7 @@
  * The keys of the computers (KeyboardEvent.code, the names on the wire) as the key codes of Android, for the real key
  * events sent to a focused text field; a letter goes by the character it types on the layout of the computer
 */
-package io.github.tsukini22.xmouse;
+package io.github.tsukini22.xmouse.screen;
 
 import android.view.KeyEvent;
 

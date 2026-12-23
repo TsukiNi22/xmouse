@@ -3,7 +3,7 @@
  * One thread reads, one thread writes: send() and close() may be called from any thread, the main one included
  * (Android ends the app on a network write there).
 */
-package io.github.tsukini22.xmouse;
+package io.github.tsukini22.xmouse.net;
 
 import android.util.Base64;
 
@@ -20,8 +20,8 @@ import java.util.concurrent.RejectedExecutionException;
 
 import javax.net.ssl.SSLSocket;
 
-final class WsClient {
-    interface Listener {
+public final class WsClient {
+    public interface Listener {
         void onOpen();
         void onText(String text);
         void onClose(String reason);
@@ -43,7 +43,7 @@ final class WsClient {
     private OutputStream _out;
     private volatile boolean _closed = false;
 
-    WsClient(String host, int port, String path, String fp, Listener listener) {
+    public WsClient(String host, int port, String path, String fp, Listener listener) {
         this._host = host;
         this._port = port;
         this._path = path;
@@ -51,11 +51,11 @@ final class WsClient {
         this._listener = listener;
     }
 
-    void start() {
+    public void start() {
         new Thread(this::run, "xmouse-ws").start();
     }
 
-    void close() {
+    public void close() {
         Runnable shut = () -> {
             try {
                 if (this._socket != null) this._socket.close(); // may write the close alert of TLS: never on the main thread
@@ -72,7 +72,7 @@ final class WsClient {
         this._writer.shutdown();
     }
 
-    void send(String text) {
+    public void send(String text) {
         final byte[] data = text.getBytes(StandardCharsets.UTF_8);
         if (this._closed) return;
         try {

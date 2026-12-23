@@ -4,7 +4,7 @@
  * gives its Tailscale certificate instead (the browsers need a real one there): a certificate signed by a CA of the
  * phone FOR THAT NAME is accepted too, as the WebView of the touchpad does.
 */
-package io.github.tsukini22.xmouse;
+package io.github.tsukini22.xmouse.net;
 
 import java.net.URL;
 import java.security.KeyStore;
@@ -24,12 +24,12 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
 import javax.net.ssl.X509TrustManager;
 
-final class Pinned {
-    static final int TIMEOUT = 8000; // ms
+public final class Pinned {
+    public static final int TIMEOUT = 8000; // ms
 
     private Pinned() {}
 
-    static String sha256(byte[] data) {
+    public static String sha256(byte[] data) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(data);
             StringBuilder out = new StringBuilder();
@@ -98,13 +98,13 @@ final class Pinned {
         return false;
     }
 
-    static SSLSocketFactory factory(String fp, String host) throws Exception {
+    public static SSLSocketFactory factory(String fp, String host) throws Exception {
         SSLContext ctx = SSLContext.getInstance("TLS");
         ctx.init(null, new TrustManager[]{new Trust(fp, host)}, new SecureRandom());
         return ctx.getSocketFactory();
     }
 
-    static HttpsURLConnection open(String url, String fp) throws Exception {
+    public static HttpsURLConnection open(String url, String fp) throws Exception {
         URL target = new URL(url);
         HttpsURLConnection c = (HttpsURLConnection) target.openConnection();
         HostnameVerifier any = (h, s) -> true; // checked by Trust (the pin, or the name of a real certificate)
