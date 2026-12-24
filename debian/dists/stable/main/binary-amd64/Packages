@@ -141,17 +141,17 @@ Homepage: https://github.com/TsukiNi22/xmouse
 Description: Project xmouse (debug)
 
 Package: mingw64-xmouse-db-pre
-Version: 1.0.18-22
+Version: 1.0.18-23
 Architecture: all
 Maintainer: TsukiNi22
-Installed-Size: 172578
+Installed-Size: 172580
 Conflicts: mingw64-xmouse-db, mingw64-xmouse-as, mingw64-xmouse-as-pre, mingw64-xmouse-op, mingw64-xmouse-op-pre
 Breaks: mingw64-xmouse-db, mingw64-xmouse-as, mingw64-xmouse-as-pre, mingw64-xmouse-op, mingw64-xmouse-op-pre
 Filename: pool/main/mingw64-xmouse-db-pre-1.0.18-win64-bin.deb
-Size: 36625682
-MD5sum: 6b038db3a64e4ce834ea65683d15129d
-SHA1: edd5f61e22bebbbfad5544f070f9fc546f4cd4a2
-SHA256: de77c7c0c6c2e9380e17196c6bc52590cfd02e3a5931c2b4048482032cc6d3a0
+Size: 36625484
+MD5sum: c77a99ace14d1026e2ff652c00c76755
+SHA1: 2a6ccc0a5af65461c8edc15083b3061c73e7e3cf
+SHA256: 205f5cb41a414c3e169760de7c10ccd61049cfd9077f23aeeee4ce62550c14a3
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xmouse
@@ -262,17 +262,17 @@ Homepage: https://github.com/TsukiNi22/xmouse
 Description: Project xmouse (optimized)
 
 Package: mingw64-xmouse-op-pre
-Version: 1.0.18-22
+Version: 1.0.18-23
 Architecture: all
 Maintainer: TsukiNi22
-Installed-Size: 22888
+Installed-Size: 22889
 Conflicts: mingw64-xmouse-db, mingw64-xmouse-db-pre, mingw64-xmouse-as, mingw64-xmouse-as-pre, mingw64-xmouse-op
 Breaks: mingw64-xmouse-db, mingw64-xmouse-db-pre, mingw64-xmouse-as, mingw64-xmouse-as-pre, mingw64-xmouse-op
 Filename: pool/main/mingw64-xmouse-op-pre-1.0.18-win64-bin.deb
-Size: 7601082
-MD5sum: afcd3f81127bb62527e2a2e51db9fe4c
-SHA1: 648fc1a95d02f7bb7c084588afa030e27453c3e7
-SHA256: 411e68e804e56191a30bdacf8c23816c6d072e2fb1a96b63e419da21fc76e019
+Size: 7602248
+MD5sum: 75501cf7eb5f63806c78b8f06d7ec3de
+SHA1: 758ba0797914c6cf2823906c3c55be07442694fd
+SHA256: 6fd4e4e1b41272d75a700b08310de4360e7b38e82e97b8796596cdefc6daa138
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xmouse
@@ -351,18 +351,18 @@ Homepage: https://github.com/TsukiNi22/xmouse
 Description: Project xmouse (global)
 
 Package: mingw64-xmouse-pre
-Version: 1.0.18-22
+Version: 1.0.18-23
 Architecture: all
 Maintainer: TsukiNi22
 Installed-Size: 8
-Depends: mingw64-xmouse-op-pre (= 1.0.18-22)
+Depends: mingw64-xmouse-op-pre (= 1.0.18-23)
 Conflicts: mingw64-xmouse
 Breaks: mingw64-xmouse
 Filename: pool/main/mingw64-xmouse-pre-1.0.18-win64.deb
-Size: 644
-MD5sum: 057bf370fa741237043b7322e019a6d1
-SHA1: cfd9201f08868ea9f4bce715c8e2b33781d26f25
-SHA256: f6f46f802648dfa570f0a3d77273dd06882ae079234325a85b038e386b36ecf9
+Size: 646
+MD5sum: 2b60b9d08f08bb15dbb59b0427164de5
+SHA1: fc148f7e659a4dd94ad02c17c831be33de1b8d18
+SHA256: 0274aeccc119c286919f26c157ea4a741391226aac115836fe54807c1f6efdae
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xmouse
@@ -509,17 +509,17 @@ Homepage: https://github.com/TsukiNi22/xmouse
 Description: Project xmouse (asan)
 
 Package: xmouse-as-pre
-Version: 1.0.18-22
+Version: 1.0.18-23
 Maintainer: TsukiNi22
 Installed-Size: 36422
 Depends: libc6, libgcc-s1, libstdc++6, libssl3
 Conflicts: xmouse-db, xmouse-db-pre, xmouse-as, xmouse-op, xmouse-op-pre
 Breaks: xmouse-db, xmouse-db-pre, xmouse-as, xmouse-op, xmouse-op-pre
 Filename: pool/main/xmouse-as-pre-1.0.18-Linux-bin.deb
-Size: 12766758
-MD5sum: a4687c871d3cc65cb424062919e22088
-SHA1: 168487e5f3f250462202ff0db17f0472f896171a
-SHA256: ab520ab6ba3d7fe30fa88ac4a84655e6b8d865ddf3e951e4ce1e7fb0722d7872
+Size: 12766762
+MD5sum: be90cbecbc1023930ab65da9c0e8345f
+SHA1: a1081b3dfd6f98b000bad8d1ae43726ad195a74e
+SHA256: db8eb333893da0a882642da55345d94fa82149be46bb5ffd59e87db96f9db841
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xmouse
@@ -636,7 +636,7 @@ Homepage: https://github.com/TsukiNi22/xmouse
 Description: Project xmouse (debug)
 
 Package: xmouse-db-pre
-Version: 1.0.18-22
+Version: 1.0.18-23
 Maintainer: TsukiNi22
 Installed-Size: 29620
 Depends: libc6, libgcc-s1, libstdc++6, libssl3
@@ -644,10 +644,10 @@ Suggests: gdb
 Conflicts: xmouse-db, xmouse-as, xmouse-as-pre, xmouse-op, xmouse-op-pre
 Breaks: xmouse-db, xmouse-as, xmouse-as-pre, xmouse-op, xmouse-op-pre
 Filename: pool/main/xmouse-db-pre-1.0.18-Linux-bin.deb
-Size: 10773654
-MD5sum: c057c67a651515fa4dbdc13e5496f7fa
-SHA1: 84b87aa3cb60b9071fb399b76cbf3b38b48658cf
-SHA256: ccd53c87da5a82a628dba38b956ffb4befffbd042e9f7ff181755ce1cdacf98d
+Size: 10773660
+MD5sum: 7902c2034565d9e4587431d5afa2a1d8
+SHA1: 7e3535aa2bdc1a9cb30a7e0fe2c6d13b3f2891d3
+SHA256: a66303be26825eaa488e161ca73721a80767f3db784b34e104f141cc0d23ee4a
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xmouse
@@ -758,17 +758,17 @@ Homepage: https://github.com/TsukiNi22/xmouse
 Description: Project xmouse (optimized)
 
 Package: xmouse-op-pre
-Version: 1.0.18-22
+Version: 1.0.18-23
 Maintainer: TsukiNi22
 Installed-Size: 2708
 Depends: libc6, libgcc-s1, libstdc++6, libssl3
 Conflicts: xmouse-db, xmouse-db-pre, xmouse-as, xmouse-as-pre, xmouse-op
 Breaks: xmouse-db, xmouse-db-pre, xmouse-as, xmouse-as-pre, xmouse-op
 Filename: pool/main/xmouse-op-pre-1.0.18-Linux-bin.deb
-Size: 1103960
-MD5sum: c72677bbd85fdb667136a447b4b07b34
-SHA1: d0e3202410d7855bcafce645ca506640dd94e6bf
-SHA256: b3ff40075006847271ca9e372ab437039c308f9a7502e759cb7c2f4f9324629f
+Size: 1103974
+MD5sum: a84e80a36b5a775434b26ad4f3c06c4c
+SHA1: 72ee69b0445c32bf4c1b4304c54769e6cc2689f0
+SHA256: d0da7b2e40e7290a3779fd2caafd41ba98016dac87a0705a555701d7859d5461
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xmouse
@@ -843,17 +843,17 @@ Homepage: https://github.com/TsukiNi22/xmouse
 Description: Project xmouse (global)
 
 Package: xmouse-pre
-Version: 1.0.18-22
+Version: 1.0.18-23
 Maintainer: TsukiNi22
 Installed-Size: 4
-Depends: xmouse-op-pre (= 1.0.18-22)
+Depends: xmouse-op-pre (= 1.0.18-23)
 Conflicts: xmouse
 Breaks: xmouse
 Filename: pool/main/xmouse-pre-1.0.18-Linux.deb
 Size: 600
-MD5sum: 9fc8d161e16d330cbecd5dc185615584
-SHA1: 8b9b4aa6bffe6f43de70a9ccaa3d7e8572d37c5f
-SHA256: 8d5c27545f16af9967169336b9b97e0297a751e17d2faef4379a05f01e986635
+MD5sum: 488bfc380cf546eab34f4794625870e8
+SHA1: 378c708de6f48f792b98426fd73d05efc2877527
+SHA256: 43d39c7a8a512ca9717f31b91f247aee2936df4c3ed07234c4c4c62b318731c3
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xmouse
