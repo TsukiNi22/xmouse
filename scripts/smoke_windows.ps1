@@ -29,6 +29,16 @@ Run "--version"
 Run "--help"
 Run "paths"
 
+# The settings written then read again, in a folder with a space and an accent
+$work = Join-Path $env:TEMP "xmouse smoke é"
+$previous = $env:XMOUSE_HOME
+$env:XMOUSE_HOME = $work
+Run "paths" # writes config.json
+Run "paths" # reads it
+$env:XMOUSE_HOME = $previous
+if (-not (Test-Path (Join-Path $work "config\config.json"))) { throw "no settings written in: $work" }
+Remove-Item -Recurse -Force $work
+
 # The window: still there after a few seconds (a missing dll or plugin ends it at once)
 $window = Start-Process -FilePath $exe -ArgumentList "--gui" -PassThru
 Start-Sleep -Seconds 8
