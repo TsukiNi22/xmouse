@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## [pre-release] (empty)
+
+## v1.0.19 - 2026-12-24
 ### Fixed
 - Windows bundle: the DLLs of every Qt plugin are collected (style and image plugins included)
 - Windows: the texts are written in UTF-8 on the console
