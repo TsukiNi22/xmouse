@@ -66,8 +66,10 @@ cp "$QT_PLUGINS/platforms/qwindows.dll" "$DIST/platforms/"
 cp "$QT_PLUGINS/tls/qopensslbackend.dll" "$DIST/tls/" 2> /dev/null || cp "$QT_PLUGINS"/tls/*openssl*.dll "$DIST/tls/"
 cp "$QT_PLUGINS"/styles/*.dll "$DIST/styles/" 2> /dev/null || true
 cp "$QT_PLUGINS/imageformats/qsvg.dll" "$DIST/imageformats/" 2> /dev/null || true
+# OpenSSL is loaded at run time by the tls plugin (not imported)
+cp "$SYSROOT"/bin/libssl-*.dll "$SYSROOT"/bin/libcrypto-*.dll "$DIST/" 2> /dev/null || true
 declare -A seen=()
-queue=("$DIST/xmouse.exe" "$DIST"/platforms/*.dll "$DIST"/tls/*.dll)
+queue=("$DIST/xmouse.exe" "$DIST"/*.dll "$DIST"/*/*.dll) # every plugin, whatever it imports
 while [[ ${#queue[@]} -gt 0 ]]; do
     file="${queue[0]}"
     queue=("${queue[@]:1}")
@@ -80,8 +82,26 @@ while [[ ${#queue[@]} -gt 0 ]]; do
         fi
     done
 done
-# OpenSSL is loaded at run time by the tls plugin (not imported)
-cp "$SYSROOT"/bin/libssl-*.dll "$SYSROOT"/bin/libcrypto-*.dll "$DIST/" 2> /dev/null || true
+# Licences of what is shipped: every package owning a shipped dll, its licence texts when the package has them
+command -v rpm > /dev/null || die "rpm missing (licences of the shipped dlls)"
+mkdir -p "$DIST/licenses"
+declare -A packages=()
+while IFS= read -r dll; do
+    origin="$(find "$SYSROOT/bin" "$SYSROOT/lib/qt6/plugins" -name "$dll" -print -quit)"
+    package="$(rpm -qf --qf '%{NAME}' "$origin")" || die "no package owns $dll: licence unknown"
+    packages[$package]=1
+done < <(find "$DIST" -name '*.dll' -printf '%f\n')
+for package in "${!packages[@]}"; do
+    rpm -q --qf '%{NAME} %{VERSION}: %{LICENSE} (%{URL})\n' "$package" >> "$DIST/licenses/THIRD_PARTY.txt"
+    # A MinGW package without a licence file (openssl, zlib): the text of the native one is the same
+    for owner in "$package" "${package#mingw64-}-libs" "${package#mingw64-}"; do
+        texts="$(rpm -qL "$owner" 2> /dev/null)" && [[ -n "$texts" ]] && break
+    done
+    while IFS= read -r text; do
+        [[ -f "$text" ]] && mkdir -p "$DIST/licenses/$package" && cp "$text" "$DIST/licenses/$package/"
+    done <<< "$texts"
+done
+sort -o "$DIST/licenses/THIRD_PARTY.txt" "$DIST/licenses/THIRD_PARTY.txt"
 cp "$ROOT/scripts/install.ps1" "$ROOT/LICENSE" "$DIST/"
 printf '[Paths]\nPlugins = .\n' > "$DIST/qt.conf"
 

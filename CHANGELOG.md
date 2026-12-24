@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## [pre-release]
+### Fixed
+- Windows bundle: the DLLs of every Qt plugin are collected (style and image plugins included)
+
+### Added
+- Windows bundle: `licenses/` with the licence of every shipped DLL
+- CI: the setup is installed, run and uninstalled on a real Windows before anything is published
 
 ## v1.0.18 - 2026-12-23
 ### Changed

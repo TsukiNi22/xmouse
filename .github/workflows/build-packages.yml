@@ -314,10 +314,31 @@ jobs:
             dist/xmouse-windows-x64-setup.exe
           retention-days: 1
 
+  # The setup on a real Windows: nothing is published (packages, release) unless it installs, runs and uninstalls
+  smoke-windows:
+    needs: build-packages-windows
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download the installer
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages-windows-files
+          path: dist
+
+      - name: Install, run, uninstall
+        shell: pwsh
+        run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xmouse-windows-x64-setup.exe"
+        timeout-minutes: 5
+
   # >>> gh-pages >>> (removed by setup.sh without the gh-pages option: the packages stay as artifacts of the run)
   sync-online-packages:
-    needs: [build-packages, build-packages-windows]
-    if: needs.build-packages.result == 'success' && needs.build-packages-windows.result == 'success'
+    needs: [build-packages, build-packages-windows, smoke-windows]
+    if: needs.build-packages.result == 'success' && needs.build-packages-windows.result == 'success' && needs.smoke-windows.result == 'success'
     permissions:
       contents: write
 

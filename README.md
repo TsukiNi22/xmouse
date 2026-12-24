@@ -80,7 +80,7 @@ scripts/install.sh --autostart       # xmouse at login (tray)
 scripts/install.sh --uninstall
 ```
 
-Windows: the installer of a release (`xmouse-windows-x64-setup.exe`), or the portable zip with `install.ps1` (`-Autostart`, `-Uninstall`).
+Windows: the installer of a release (`xmouse-windows-x64-setup.exe`), or the portable zip with `install.ps1` (`-Autostart`, `-Uninstall`). The setup is not signed: SmartScreen warns, "More info" then "Run anyway".
 Android: the app is on the page of every device (`https://<address>:47900/`) and on the [website](https://tsukini22.github.io/xmouse/app/xmouse.apk); it updates itself.
 
 > [!NOTE]
