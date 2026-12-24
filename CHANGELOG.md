@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Sources in domain folders**: `app/`, `core/` (`hub/`, `layout/`), `net/` (`link/`, `web/`), `desktop/` (`input/`, `window/`), `ui/gui/` (`window/`, `theme/`), tests mirrored; the Android app has `net/` and `screen/` sub-packages; no change of behaviour, options, files or protocol
 - The hub, the main window, the theme and the accessibility service of the app are split by responsibility
 
+### Fixed
+- The `release`, `install_release` and `package_release` targets build one job per core (unlimited before: out of memory)
+
 ## v1.0.17 - 2026-12-02
 ### Fixed
 - **The first stable packages are built**: the tag `v1.0.16` asked for libutils 4.x while the CI images ship libutils 5, so its build stopped at the configure step and no `v1.0.16` release or package exists; `v1.0.17` is the same code, built with libutils 5
