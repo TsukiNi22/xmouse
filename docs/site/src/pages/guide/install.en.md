@@ -38,7 +38,7 @@ scripts/install.sh --autostart       # start xmouse at login (tray)
 
 ## Windows {#windows}
 
-Download `xmouse-windows-x64-setup.exe` from the [releases](https://github.com/TsukiNi22/xmouse/releases): Start menu, firewall rule for the private networks, start with Windows as an option, uninstall from the settings. The zip (`xmouse-windows-x64.zip`) is the portable version, installed with its `install.ps1` (`-Autostart`, `-Uninstall`).
+Download `xmouse-windows-x64-setup.exe` from the [releases](https://github.com/TsukiNi22/xmouse/releases): Start menu, firewall rule for the private networks, start with Windows as an option, uninstall from the settings. The zip (`xmouse-windows-x64.zip`) is the portable version, installed with its `install.ps1` (`-Autostart`, `-Uninstall`). The setup wants a folder of its own, and uninstalling removes only what it installed. Before uninstalling 1.0.19 or older, run a newer setup over it.
 
 ## Android {#android}
 

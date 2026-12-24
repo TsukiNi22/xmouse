@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## v1.0.20 - 2026-12-24
+### Fixed
+- **Data loss** in the Windows uninstaller: it removed the whole install folder, so files that were already in a folder you chose (installer page, `/D=` or `install.ps1 -Prefix`) were deleted with it. It now removes only the files it installed, and a folder that holds something else is refused. Before uninstalling a copy of 1.0.19 or older, run the new setup over it first (zip install: the new `install.ps1`, then `-Uninstall`)
+
 ## v1.0.19 - 2026-12-24
 ### Fixed
 - Windows bundle: the DLLs of every Qt plugin are collected (style and image plugins included)

@@ -7,7 +7,7 @@
 ; File Description:
 ;;  Windows installer of xmouse (NSIS): the files of the bundle, Start menu, firewall of the private networks,
 ;;  start with Windows (optional), Add or remove programs, uninstaller
-;;  makensis -DVERSION=x.y.z -DSOURCE=<bundle folder> -DOUTFILE=<setup.exe> packaging/windows/xmouse.nsi
+;;  makensis -DVERSION=x.y.z -DSOURCE=<bundle folder> -DFILES=<list.nsh> -DOUTFILE=<setup.exe> packaging/windows/xmouse.nsi
 
 Unicode true
 SetCompressor /SOLID lzma
@@ -19,6 +19,9 @@ SetCompressorDictSize 64
 !ifndef SOURCE
     !error "SOURCE (folder of the bundle: xmouse.exe and its dll) is required"
 !endif
+!ifndef FILES
+    !error "FILES (what the uninstaller removes, written by scripts/bundle_windows.sh) is required"
+!endif
 !ifndef OUTFILE
     !define OUTFILE "xmouse-windows-x64-setup.exe"
 !endif
@@ -28,11 +31,11 @@ SetCompressorDictSize 64
 
 !include "MUI2.nsh"
 !include "x64.nsh"
+!include "FileFunc.nsh"
 
 Name "xmouse ${VERSION}"
 OutFile "${OUTFILE}"
 InstallDir "$PROGRAMFILES64\xmouse"
-InstallDirRegKey HKLM "Software\xmouse" "InstallDir"
 RequestExecutionLevel admin
 BrandingText "xmouse ${VERSION}"
 VIProductVersion "${VERSION}.0"
@@ -63,11 +66,19 @@ VIAddVersionKey "LegalCopyright" "MIT"
 
 Function .onInit
     ${IfNot} ${RunningX64}
-        MessageBox MB_ICONSTOP "xmouse needs a 64 bits Windows."
+        MessageBox MB_ICONSTOP "xmouse needs a 64 bits Windows." /SD IDOK
         Abort
     ${EndIf}
     SetRegView 64
     SetShellVarContext all
+
+    ; An update goes where the program is (InstallDirRegKey would read the 32 bits view); /D= still wins
+    ${If} $INSTDIR == "$PROGRAMFILES64\xmouse"
+        ReadRegStr $0 HKLM "Software\xmouse" "InstallDir"
+        ${If} $0 != ""
+            StrCpy $INSTDIR $0
+        ${EndIf}
+    ${EndIf}
 FunctionEnd
 
 Function un.onInit
@@ -77,6 +88,15 @@ FunctionEnd
 
 Section "xmouse" SecMain
     SectionIn RO
+    ; A folder of its own or an update: never mixed with files of something else
+    ${DirState} "$INSTDIR" $0
+    ${If} $0 == 1
+    ${AndIfNot} ${FileExists} "$INSTDIR\xmouse.exe"
+        MessageBox MB_ICONSTOP "$INSTDIR is not empty: choose a folder of its own for xmouse." /SD IDOK
+        SetErrorLevel 2
+        Abort
+    ${EndIf}
+
     nsExec::Exec 'taskkill /F /IM xmouse.exe' ; an update: the running one stops first
     Pop $0
     SetOutPath "$INSTDIR"
@@ -131,8 +151,14 @@ Section "Uninstall"
     nsExec::Exec 'netsh advfirewall firewall delete rule name=xmouse'
     Pop $0
     Delete "$SMSTARTUP\xmouse.lnk"
-    RMDir /r "$SMPROGRAMS\xmouse"
-    RMDir /r "$INSTDIR"
+    Delete "$SMPROGRAMS\xmouse\xmouse.lnk"
+    Delete "$SMPROGRAMS\xmouse\Uninstall xmouse.lnk"
+    RMDir "$SMPROGRAMS\xmouse"
+    ; Only what was installed, never "RMDir /r": the folder was chosen by the user and may hold other files
+    !include "${FILES}"
+    Delete "$INSTDIR\xmouse.ico"
+    Delete "$INSTDIR\uninstall.exe"
+    RMDir "$INSTDIR"
     DeleteRegKey HKLM "${UNINSTALL_KEY}"
     DeleteRegKey HKLM "Software\xmouse"
     ; the settings, the network and the logs stay in %LOCALAPPDATA%\xmouse and %APPDATA%\xmouse

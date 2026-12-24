@@ -36,7 +36,7 @@ scripts/install.sh --autostart       # lancer xmouse à la connexion (zone de no
 
 ## Windows {#windows}
 
-Téléchargez `xmouse-windows-x64-setup.exe` dans les [versions](https://github.com/TsukiNi22/xmouse/releases) : menu Démarrer, règle du pare-feu pour les réseaux privés, lancement avec Windows en option, désinstallation depuis les paramètres. Le zip (`xmouse-windows-x64.zip`) est la version portable, installée avec son `install.ps1` (`-Autostart`, `-Uninstall`).
+Téléchargez `xmouse-windows-x64-setup.exe` dans les [versions](https://github.com/TsukiNi22/xmouse/releases) : menu Démarrer, règle du pare-feu pour les réseaux privés, lancement avec Windows en option, désinstallation depuis les paramètres. Le zip (`xmouse-windows-x64.zip`) est la version portable, installée avec son `install.ps1` (`-Autostart`, `-Uninstall`). L'installateur veut un dossier à lui, et la désinstallation ne retire que ce qu'il a installé. Avant de désinstaller une 1.0.19 ou plus ancienne, passez une version plus récente par-dessus.
 
 ## Android {#android}
 
