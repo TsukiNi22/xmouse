@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
@@ -69,7 +70,7 @@ public final class Node implements Link.Context, Mesh.Events {
     private final Network _net;
     private final Network.Store _stateStore;
     private final StateStore _state = new StateStore();
-    private final SSLContext _server;
+    private final KeyManager[] _identity; // key and certificate of this device, shown in both directions
     private final byte[] _fingerprint;
     private final String _version;
     private Listener _listener;
@@ -111,10 +112,10 @@ public final class Node implements Link.Context, Mesh.Events {
     private int _ticks = 0;
     private int _flushes = 0; // 8 ms steps: the presence every 6 (48 ms), the map of the pad every 12 (96 ms)
 
-    public Node(Network.Store networkStore, Network.Store stateStore, SSLContext server, byte[] fingerprint, String name, String version) {
+    public Node(Network.Store networkStore, Network.Store stateStore, KeyManager[] identity, byte[] fingerprint, String name, String version) {
         this._net = new Network(networkStore);
         this._stateStore = stateStore;
-        this._server = server;
+        this._identity = identity;
         this._fingerprint = fingerprint;
         this._name = name;
         this._version = version;
@@ -132,7 +133,8 @@ public final class Node implements Link.Context, Mesh.Events {
                 this._state.setSelf(this._net.self());
                 String saved = this._stateStore.load();
                 if (this._net.joined() && !saved.isEmpty()) this._state.merge(Json.object(saved));
-                this._mesh = new Mesh(this, this, this._server, trustAll());
+                SSLContext tls = this.context();
+                this._mesh = new Mesh(this, this, tls, tls);
                 this._mesh.start(port);
                 this.rotateCode();
                 this.publishSelf();
@@ -156,15 +158,26 @@ public final class Node implements Link.Context, Mesh.Events {
 
     public Executor executor() {return this._loop;}
 
-    private static SSLContext trustAll() throws Exception {
+    // id -> certificate fingerprint of the members now (not removed, not reached through another device)
+    private Map<String, Object> identities() {
+        Map<String, Object> members = Json.obj();
+        for (String id: this._state.ids("device/")) {
+            Map<String, Object> device = Json.map(this._state.value("device/" + id));
+            if (this._state.contains("removed/" + id) || !Json.str(device, "via", "").isEmpty()) continue;
+            members.put(id, Json.str(device, "fp", ""));
+        }
+        return members;
+    }
+
+    private SSLContext context() throws Exception {
         // The identity of a member is its pinned fingerprint (checked by the link), not a certificate authority
         TrustManager any = new X509TrustManager() {
-            @Override public void checkClientTrusted(X509Certificate[] chain, String auth) { /* no client certificate */ }
+            @Override public void checkClientTrusted(X509Certificate[] chain, String auth) { /* checked by the link: the pinned fingerprint */ }
             @Override public void checkServerTrusted(X509Certificate[] chain, String auth) { /* checked by the link: pinned / expected fingerprint */ }
             @Override public X509Certificate[] getAcceptedIssuers() {return new X509Certificate[0];}
         };
         SSLContext ctx = SSLContext.getInstance("TLS");
-        ctx.init(null, new TrustManager[]{any}, new SecureRandom());
+        ctx.init(this._identity, new TrustManager[]{any}, new SecureRandom());
         return ctx;
     }
 
@@ -421,9 +434,9 @@ public final class Node implements Link.Context, Mesh.Events {
             this.broadcastDelta(this._state.set("removed/" + id, true));
             this.broadcastDelta(this._state.remove("layout/" + id));
             byte[] key = Crypto.random(Network.KEY_SIZE);
-            this._net.rekey(key, this._net.epoch() + 1);
+            this._net.rekey(key, this._net.epoch() + 1, this.identities());
             for (String peer: this._mesh.ids())
-                if (!peer.equals(id)) this._mesh.send(peer, Json.obj("t", "rekey", "key", Crypto.b64(key), "epoch", this._net.epoch()));
+                if (!peer.equals(id)) this._mesh.send(peer, Json.obj("t", "rekey", "key", Crypto.b64(key), "epoch", this._net.epoch(), "members", this._net.holders()));
             this._mesh.drop(id, "removed from the network");
             this.rebuild();
             this._listener.changed();
@@ -549,7 +562,7 @@ public final class Node implements Link.Context, Mesh.Events {
                 return;
             }
             case "state": if (direct) this.applyDelta(Json.map(o.get("d")), id); return;
-            case "rekey": if (direct) this._net.rekey(Crypto.unb64(Json.str(o, "key", "")), (int) Json.num(o, "epoch", 0)); return;
+            case "rekey": if (direct) this._net.rekey(Crypto.unb64(Json.str(o, "key", "")), (int) Json.num(o, "epoch", 0), Json.map(o.get("members"))); return;
             case "enter": {
                 if (this._screenW == 0) {this._mesh.send(id, Json.obj("t", "deny", "reason", "no screen lent on this phone")); return;}
                 this._onScreen.add(id);

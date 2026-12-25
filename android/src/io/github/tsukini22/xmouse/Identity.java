@@ -1,6 +1,6 @@
 /*
  * The identity of the phone as a member: an EC P-256 key in the Android KeyStore (never leaves it) with its
- * self-signed certificate (the members pin its sha256), served by the TLS 1.3 server of the node
+ * self-signed certificate (the members pin its sha256), shown by the node when it accepts and when it dials
 */
 package io.github.tsukini22.xmouse;
 
@@ -18,7 +18,6 @@ import java.security.spec.ECGenParameterSpec;
 import java.util.Date;
 
 import javax.net.ssl.KeyManager;
-import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.X509ExtendedKeyManager;
 import javax.security.auth.x500.X500Principal;
@@ -26,11 +25,11 @@ import javax.security.auth.x500.X500Principal;
 final class Identity {
     private static final String ALIAS = "xmouse-identity";
 
-    final SSLContext server;
+    final KeyManager[] keys;
     final byte[] fingerprint;
 
-    private Identity(SSLContext server, byte[] fingerprint) {
-        this.server = server;
+    private Identity(KeyManager[] keys, byte[] fingerprint) {
+        this.keys = keys;
         this.fingerprint = fingerprint;
     }
 
@@ -52,16 +51,15 @@ final class Identity {
         final X509Certificate cert = (X509Certificate) ks.getCertificate(ALIAS);
         final PrivateKey key = (PrivateKey) ks.getKey(ALIAS, null);
         X509ExtendedKeyManager manager = new X509ExtendedKeyManager() {
-            @Override public String[] getClientAliases(String type, Principal[] issuers) {return null;}
-            @Override public String chooseClientAlias(String[] types, Principal[] issuers, Socket socket) {return null;}
+            @Override public String[] getClientAliases(String type, Principal[] issuers) {return new String[]{ALIAS};}
+            @Override public String chooseClientAlias(String[] types, Principal[] issuers, Socket socket) {return ALIAS;}
+            @Override public String chooseEngineClientAlias(String[] types, Principal[] issuers, SSLEngine engine) {return ALIAS;}
             @Override public String[] getServerAliases(String type, Principal[] issuers) {return new String[]{ALIAS};}
             @Override public String chooseServerAlias(String type, Principal[] issuers, Socket socket) {return ALIAS;}
             @Override public String chooseEngineServerAlias(String type, Principal[] issuers, SSLEngine engine) {return ALIAS;}
             @Override public X509Certificate[] getCertificateChain(String alias) {return new X509Certificate[]{cert};}
             @Override public PrivateKey getPrivateKey(String alias) {return key;}
         };
-        SSLContext ctx = SSLContext.getInstance("TLS");
-        ctx.init(new KeyManager[]{manager}, null, null);
-        return new Identity(ctx, io.github.tsukini22.xmouse.core.Crypto.fingerprint(cert));
+        return new Identity(new KeyManager[]{manager}, io.github.tsukini22.xmouse.core.Crypto.fingerprint(cert));
     }
 }

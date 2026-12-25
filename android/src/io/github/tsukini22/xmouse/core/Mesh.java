@@ -67,6 +67,7 @@ public final class Mesh implements Link.Listener {
 
     public void start(int port) throws IOException {
         this._socket = (SSLServerSocket) this._server.getServerSocketFactory().createServerSocket();
+        this._socket.setWantClientAuth(true); // a member shows its certificate: compared with the one pinned
         this._socket.setReuseAddress(true);
         this._socket.bind(new InetSocketAddress(port));
         this._socket.setEnabledProtocols(new String[]{"TLSv1.3"});

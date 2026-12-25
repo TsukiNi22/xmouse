@@ -73,10 +73,9 @@ QByteArray xmouse::net::Datagrams::deriveKey(const QByteArray& networkKey)
     return security::hmac_sha256(networkKey, "xmouse-udp-v1");
 }
 
-void xmouse::net::Datagrams::setKeys(const QByteArray& networkKey, const int epoch, const QByteArray& previousNetworkKey)
+void xmouse::net::Datagrams::setKeys(const QByteArray& networkKey, const int epoch)
 {
     this->_key = deriveKey(networkKey);
-    this->_previous = deriveKey(previousNetworkKey);
     this->_epoch = epoch;
     this->_guard.clear();
 }
@@ -96,7 +95,7 @@ QByteArray xmouse::net::Datagrams::seal(const QByteArray& key, const int epoch, 
     return header + security::aead_seal(key, nonce_of(salt, counter), header, inner);
 }
 
-bool xmouse::net::Datagrams::open(const QByteArray& packet, const QByteArray& key, const QByteArray& previous, const int epoch, Datagram& out)
+bool xmouse::net::Datagrams::open(const QByteArray& packet, const QByteArray& key, const int epoch, Datagram& out)
 {
     qsizetype pos = 4;
     int length = 0;
@@ -117,9 +116,8 @@ bool xmouse::net::Datagrams::open(const QByteArray& packet, const QByteArray& ke
     pos += 4;
     header = packet.left(pos);
 
-    // The key of the epoch written in the packet: the current one, or the previous one (a member not rotated yet)
+    // Only the key of the current epoch: a member not rotated yet gets the new one on its link first
     if (out.epoch == (epoch & 0xff)) out.inner = security::aead_open(key, nonce_of(out.salt, out.counter), header, packet.mid(pos), ok);
-    else if (out.epoch == ((epoch - 1) & 0xff) && previous.size() == 32) out.inner = security::aead_open(previous, nonce_of(out.salt, out.counter), header, packet.mid(pos), ok);
     return ok && !out.inner.isEmpty() && !out.sender.isEmpty();
 }
 
@@ -140,7 +138,7 @@ void xmouse::net::Datagrams::onReadyRead_(void)
         const QNetworkDatagram datagram = this->_socket.receiveDatagram(XMOUSE_UDP_MAX);
         Datagram d;
 
-        if (!this->hasKey() || !open(datagram.data(), this->_key, this->_previous, this->_epoch, d)) continue;
+        if (!this->hasKey() || !open(datagram.data(), this->_key, this->_epoch, d)) continue;
         if (d.sender == this->_self) continue; // our own broadcast / loop
         if (!this->_guard.accept(d.sender, d.salt, d.counter)) continue; // late (reordered) or replayed
         emit this->received(d.sender, datagram.senderAddress(), static_cast<quint16>(datagram.senderPort()), d.inner);

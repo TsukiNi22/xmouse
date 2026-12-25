@@ -118,6 +118,7 @@ class Peer: public QObject {
         void sendHello_(void); // server
         void sendWelcome_(void); // server: accepted
         void fail_(const QString& reason);
+        _cold _nodiscard QByteArray peerIdentity_(void) const; // sha256 of the certificate shown by the other side, "" = none
 
         // ------------ Function ---------- //
         /* tools */

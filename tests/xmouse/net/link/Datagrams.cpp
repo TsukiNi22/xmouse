@@ -55,7 +55,7 @@ TEST(Datagrams, SealThenOpenGivesTheMessageBack)
     const QByteArray packet = xmouse::net::Datagrams::seal(key_of('k'), 3, "deviceA", salt, 42, inner);
     xmouse::net::Datagram d;
 
-    ASSERT_TRUE(xmouse::net::Datagrams::open(packet, key_of('k'), QByteArray(), 3, d));
+    ASSERT_TRUE(xmouse::net::Datagrams::open(packet, key_of('k'), 3, d));
     EXPECT_EQ(d.sender, "deviceA");
     EXPECT_EQ(d.counter, 42u);
     EXPECT_EQ(d.salt, salt);
@@ -68,22 +68,23 @@ TEST(Datagrams, AnotherKeyOrAChangedByteIsRefused)
     QByteArray tampered = packet;
     xmouse::net::Datagram d;
 
-    EXPECT_FALSE(xmouse::net::Datagrams::open(packet, key_of('x'), QByteArray(), 1, d));
+    EXPECT_FALSE(xmouse::net::Datagrams::open(packet, key_of('x'), 1, d));
     tampered[tampered.size() - 20] = static_cast<char>(tampered[tampered.size() - 20] ^ 0x01);
-    EXPECT_FALSE(xmouse::net::Datagrams::open(tampered, key_of('k'), QByteArray(), 1, d));
+    EXPECT_FALSE(xmouse::net::Datagrams::open(tampered, key_of('k'), 1, d));
     tampered = packet;
     tampered[5] = static_cast<char>(tampered[5] ^ 0x01); // the sender id (additional data)
-    EXPECT_FALSE(xmouse::net::Datagrams::open(tampered, key_of('k'), QByteArray(), 1, d));
-    EXPECT_FALSE(xmouse::net::Datagrams::open("short", key_of('k'), QByteArray(), 1, d));
+    EXPECT_FALSE(xmouse::net::Datagrams::open(tampered, key_of('k'), 1, d));
+    EXPECT_FALSE(xmouse::net::Datagrams::open("short", key_of('k'), 1, d));
 }
 
-TEST(Datagrams, ThePreviousEpochStillOpensDuringARotation)
+TEST(Datagrams, StricterMembership1)
 {
     const QByteArray packet = xmouse::net::Datagrams::seal(key_of('o'), 4, "late", QByteArray(8, 's'), 9, "move");
     xmouse::net::Datagram d;
 
-    EXPECT_TRUE(xmouse::net::Datagrams::open(packet, key_of('n'), key_of('o'), 5, d)); // current epoch 5, the packet of epoch 4
-    EXPECT_FALSE(xmouse::net::Datagrams::open(packet, key_of('n'), QByteArray(), 5, d)); // no previous key: refused
+    EXPECT_TRUE(xmouse::net::Datagrams::open(packet, key_of('o'), 4, d));
+    EXPECT_FALSE(xmouse::net::Datagrams::open(packet, key_of('n'), 5, d));
+    EXPECT_FALSE(xmouse::net::Datagrams::open(packet, key_of('o'), 5, d));
 }
 
 //----------------------------------------------------------------//
@@ -123,8 +124,8 @@ TEST(Datagrams, TwoSocketsExchangeAnEncryptedMove)
     ASSERT_TRUE(b.start("127.0.0.1", 47982));
     a.setSelf("A");
     b.setSelf("B");
-    a.setKeys(QByteArray(32, 'g'), 1, QByteArray());
-    b.setKeys(QByteArray(32, 'g'), 1, QByteArray());
+    a.setKeys(QByteArray(32, 'g'), 1);
+    b.setKeys(QByteArray(32, 'g'), 1);
     QObject::connect(&b, &xmouse::net::Datagrams::received, &loop, [&](const QString& from, const QHostAddress&, const quint16, const QByteArray& inner) {
         sender = from;
         received = inner;
@@ -136,4 +137,33 @@ TEST(Datagrams, TwoSocketsExchangeAnEncryptedMove)
     loop.exec();
     EXPECT_EQ(sender, "A");
     EXPECT_EQ(received, QByteArray("move"));
+}
+
+TEST(Datagrams, StricterMembership2)
+{
+    ensure_app();
+    xmouse::net::Datagrams out;
+    xmouse::net::Datagrams in;
+    QByteArray received;
+    QEventLoop loop;
+    QTimer timeout;
+
+    ASSERT_TRUE(out.start("127.0.0.1", 47983));
+    ASSERT_TRUE(in.start("127.0.0.1", 47984));
+    out.setSelf("C");
+    in.setSelf("A");
+    out.setKeys(QByteArray(32, 'o'), 1);
+    in.setKeys(QByteArray(32, 'o'), 1);
+    in.setKeys(QByteArray(32, 'n'), 2);
+    QObject::connect(&in, &xmouse::net::Datagrams::received, &loop, [&](const QString&, const QHostAddress&, const quint16, const QByteArray& inner) {
+        received = inner;
+        loop.quit();
+    });
+    QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
+    ASSERT_TRUE(out.send(QHostAddress::LocalHost, 47984, "before"));
+    out.setKeys(QByteArray(32, 'n'), 2);
+    ASSERT_TRUE(out.send(QHostAddress::LocalHost, 47984, "after"));
+    timeout.start(3000);
+    loop.exec();
+    EXPECT_EQ(received, QByteArray("after"));
 }

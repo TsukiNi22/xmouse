@@ -43,6 +43,7 @@ namespace xmouse::net { // namespace start
  * QSslServer reading the name asked by the client (SNI of the ClientHello) before the handshake:
  *  - the named name (the tailnet name with its tailscale certificate) -> the named configuration
  *  - anything else (an address, no SNI: the native clients) -> the default one (self-signed, pinned)
+ * A client without ALPN (the native devices; every browser sends it) is asked for its certificate: a member shows it
  * A socket is pending once encrypted (like QSslServer)
 */
 class TlsServer final: public QSslServer {
@@ -61,6 +62,7 @@ class TlsServer final: public QSslServer {
         // ---------- Pre-Function -------- //
         void setNamed(const QString& name, const QSslConfiguration& config); // "" = removed
         _cold _nodiscard static QString serverName(const QByteArray& hello, bool& complete); // SNI of a ClientHello (lower case, "" = none), complete = false while the record is not all there
+        _cold _nodiscard static bool offersProtocols(const QByteArray& hello); // ALPN in a complete ClientHello
 
         // ------------ Function ---------- //
         /* getter */

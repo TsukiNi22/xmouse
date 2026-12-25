@@ -97,7 +97,7 @@ public class NodeService extends Service implements Node.Listener {
         try {
             Identity identity = Identity.load();
             String name = this.getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).getString("name", Build.MODEL);
-            Node node = new Node(this.store("network.json"), this.store("state.json"), identity.server, identity.fingerprint, name, MainActivity.versionOf(this));
+            Node node = new Node(this.store("network.json"), this.store("state.json"), identity.keys, identity.fingerprint, name, MainActivity.versionOf(this));
             node.start(PORT, this);
             _node = node;
         } catch (Exception e) {

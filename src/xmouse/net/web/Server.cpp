@@ -52,41 +52,60 @@ static inline int be16(const unsigned char* b, const qsizetype at)
     return (b[at] << 8) | b[at + 1];
 }
 
+// Data of an extension of the ClientHello opening a connection (its first record): offset and length, -1 = not there
+static qsizetype hello_extension(const QByteArray& data, const int wanted, int& length)
+{
+    const unsigned char* b = reinterpret_cast<const unsigned char*>(data.constData());
+    const qsizetype size = data.size();
+    qsizetype p = 5;
+    qsizetype end = 0;
+
+    if (size < 5 || b[0] != 0x16) return -1;
+    end = 5 + be16(b, 3);
+    if (size < end || end - p < 4 || b[p] != 0x01) return -1; // not all there / not a ClientHello
+    p += 4 + 2 + 32; // handshake header, version, random
+    if (p + 1 > end) return -1;
+    p += 1 + b[p]; // session id
+    if (p + 2 > end) return -1;
+    p += 2 + be16(b, p); // cipher suites
+    if (p + 1 > end) return -1;
+    p += 1 + b[p]; // compression methods
+    if (p + 2 > end) return -1;
+    end = std::min(end, p + 2 + be16(b, p));
+    p += 2;
+    while (p + 4 <= end) {
+        const int type = be16(b, p);
+        length = be16(b, p + 2);
+        p += 4;
+        if (p + length > end) return -1;
+        if (type == wanted) return p;
+        p += length;
+    }
+    return -1;
+}
+
 QString xmouse::net::TlsServer::serverName(const QByteArray& data, bool& complete)
 {
     const unsigned char* b = reinterpret_cast<const unsigned char*>(data.constData());
     const qsizetype size = data.size();
     qsizetype p = 0;
-    qsizetype end = 0;
+    int length = 0;
 
     complete = true;
     if (size > 0 && b[0] != 0x16) return ""; // not a handshake: the TLS layer refuses it
-    if (size < 5) {complete = false; return "";}
-    end = 5 + be16(b, 3);
-    if (size < end) {complete = false; return "";}
-    p = 5;
-    if (end - p < 4 || b[p] != 0x01) return ""; // not a ClientHello
-    p += 4 + 2 + 32; // handshake header, version, random
-    if (p + 1 > end) return "";
-    p += 1 + b[p]; // session id
-    if (p + 2 > end) return "";
-    p += 2 + be16(b, p); // cipher suites
-    if (p + 1 > end) return "";
-    p += 1 + b[p]; // compression methods
-    if (p + 2 > end) return "";
-    end = std::min(end, p + 2 + be16(b, p));
-    p += 2;
-    while (p + 4 <= end) {
-        const int type = be16(b, p);
-        const int length = be16(b, p + 2);
-        p += 4;
-        if (p + length > end) return "";
-        // server_name: list length (2), name type (1, 0 = host name), name length (2), name
-        if (type == 0 && length >= 5 && b[p + 2] == 0 && p + 5 + be16(b, p + 3) <= end)
-            return QString::fromLatin1(data.mid(p + 5, be16(b, p + 3))).toLower();
-        p += length;
-    }
-    return "";
+    if (size < 5 || size < 5 + be16(b, 3)) {complete = false; return "";}
+
+    // server_name: list length (2), name type (1, 0 = host name), name length (2), name
+    p = hello_extension(data, 0, length);
+    if (p < 0 || length < 5 || b[p + 2] != 0 || 5 + be16(b, p + 3) > length) return "";
+    return QString::fromLatin1(data.mid(p + 5, be16(b, p + 3))).toLower();
+}
+
+bool xmouse::net::TlsServer::offersProtocols(const QByteArray& hello)
+{
+    int length = 0;
+
+    return hello_extension(hello, 16, length) >= 0; // application_layer_protocol_negotiation
 }
 
 static QByteArray content_type(const QString& path)
@@ -141,7 +160,12 @@ void xmouse::net::TlsServer::onHello_(QSslSocket* socket)
 
     if (!complete && hello.size() < HELLO_MAX) return; // next segment (big hellos: post-quantum key shares)
     socket->setProperty("xmouse_hello", false);
-    if (!this->_name.isEmpty() && name == this->_name) socket->setSslConfiguration(this->_named);
+    QSslConfiguration config = !this->_name.isEmpty() && name == this->_name ? this->_named : socket->sslConfiguration();
+    if (!TlsServer::offersProtocols(hello)) {
+        config.setPeerVerifyMode(QSslSocket::QueryPeer); // self-signed: compared with the one pinned, not verified
+        config.setCaCertificates({}); // no list of authorities asked for
+    }
+    socket->setSslConfiguration(config);
     socket->startServerEncryption();
 }
 
@@ -155,7 +179,7 @@ void xmouse::net::Server::listen(const QString& address, const quint16 port, con
 {
     QSslConfiguration config = tls;
 
-    config.setPeerVerifyMode(QSslSocket::VerifyNone); // clients authenticate inside the websocket
+    config.setPeerVerifyMode(QSslSocket::VerifyNone); // browsers: nothing asked (the native devices are, see onHello_)
     this->_server.setSslConfiguration(config);
     this->_server.setMaxPendingConnections(64);
     if (!this->_server.listen(QHostAddress(address), port)) _unlikely

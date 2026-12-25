@@ -97,7 +97,6 @@ class Datagrams: public QObject {
         QUdpSocket _socket;
         QString _self = ""; // id written in the packets sent
         QByteArray _key; // udp key of the current epoch
-        QByteArray _previous; // udp key of the epoch before (a member late on the rotation)
         int _epoch = 0;
         QByteArray _salt; // XMOUSE_UDP_SALT bytes
         quint32 _counter = 0;
@@ -111,13 +110,13 @@ class Datagrams: public QObject {
         // ---------- Pre-Function -------- //
         bool start(const QString& bind, const quint16 port); // false = the port is taken (tcp only)
         void stop(void);
-        void setKeys(const QByteArray& networkKey, const int epoch, const QByteArray& previousNetworkKey); // "" = not in a network (nothing sent / accepted)
+        void setKeys(const QByteArray& networkKey, const int epoch); // "" = not in a network (nothing sent / accepted)
         _hot bool send(const QHostAddress& to, const quint16 port, const QByteArray& inner); // false = not sent (no key, too big)
 
         /* packet */
         _cold _nodiscard static QByteArray deriveKey(const QByteArray& networkKey); // "" for an empty network key
         _hot _nodiscard static QByteArray seal(const QByteArray& key, const int epoch, const QString& sender, const QByteArray& salt, const quint32 counter, const QByteArray& inner);
-        _hot _nodiscard static bool open(const QByteArray& packet, const QByteArray& key, const QByteArray& previous, const int epoch, Datagram& out); // false = not ours / forged / other key
+        _hot _nodiscard static bool open(const QByteArray& packet, const QByteArray& key, const int epoch, Datagram& out); // false = not ours / forged / other key
 
         // ------------ Function ---------- //
         /* setter */

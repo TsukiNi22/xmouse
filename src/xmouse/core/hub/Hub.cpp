@@ -149,10 +149,14 @@ void xmouse::core::Hub::start(void)
     ctx.os = osName();
     security::configure_tls(client, true); // devices: post-quantum only
     client.setSslOption(QSsl::SslOptionDisableServerNameIndication, true); // no SNI: the pinned certificate, even on the tailnet name (the browsers asking it get the tailscale one)
+    client.setLocalCertificate(this->_certificate.certificate()); // shown to the member dialed: it compares it with the one it pinned
+    client.setPrivateKey(this->_certificate.key());
     ctx.tls = client;
     ctx.tlsCompat = QSslConfiguration::defaultConfiguration();
     security::configure_tls(ctx.tlsCompat, false);
     ctx.tlsCompat.setSslOption(QSsl::SslOptionDisableServerNameIndication, true);
+    ctx.tlsCompat.setLocalCertificate(this->_certificate.certificate());
+    ctx.tlsCompat.setPrivateKey(this->_certificate.key());
     ctx.postQuantum = [this](const QString& id) {return this->_state.value("device/" + id).toObject().value("pq").toBool(true);};
     ctx.memberCheck = [this](const QString& id) -> QString {
         if (!this->_group.joined()) return "not in a network";
@@ -192,7 +196,7 @@ void xmouse::core::Hub::start(void)
 
     // Encrypted udp of the moves on the same port number (tcp only when it is taken or disabled)
     this->_udp.setSelf(this->_group.self());
-    this->_udp.setKeys(this->_group.key(), this->_group.epoch(), this->_group.previous());
+    this->_udp.setKeys(this->_group.key(), this->_group.epoch());
     if (s.udp && !this->_udp.start(s.bind, this->_mesh.port())) this->_log.warn("network", "", "udp port " + QString::number(this->_mesh.port()) + " taken: the moves go by tcp");
 
     // https://<address>:<port>/ shows what this device is and how to join (its /api/info: nothing secret)

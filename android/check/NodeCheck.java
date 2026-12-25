@@ -18,7 +18,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.KeyManagerFactory;
-import javax.net.ssl.SSLContext;
 
 public class NodeCheck {
     static final class Memory implements Network.Store {
@@ -34,14 +33,12 @@ public class NodeCheck {
         try (FileInputStream in = new FileInputStream(keystore)) {ks.load(in, "checks".toCharArray());}
         KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         kmf.init(ks, "checks".toCharArray());
-        SSLContext server = SSLContext.getInstance("TLS");
-        server.init(kmf.getKeyManagers(), null, null);
         Certificate cert = ks.getCertificate(ks.aliases().nextElement());
         byte[] fp = MessageDigest.getInstance("SHA-256").digest(cert.getEncoded());
 
         CountDownLatch joined = new CountDownLatch(1);
         AtomicReference<String> result = new AtomicReference<>("");
-        Node node = new Node(new Memory(), new Memory(), server, fp, "test-phone", "1.0.0");
+        Node node = new Node(new Memory(), new Memory(), kmf.getKeyManagers(), fp, "test-phone", "1.0.0");
         node.start(mode.equals("join") ? 47960 : 47961, new Node.Listener() {
             public void changed() {}
             public void joinRequest(String pending, String name, String os) {

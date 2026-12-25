@@ -25,6 +25,7 @@ File Description:
 #include "xmouse/security/Group.hpp"
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
+#include <QJsonObject>
 #include <QFile>
 
 /* Identity */
@@ -86,6 +87,43 @@ TEST(Group, RekeyKeepsThePreviousKeyForOneEpoch)
     EXPECT_EQ(g.epoch(), 2);
     EXPECT_NE(g.memberProof(transcript), old);
     EXPECT_EQ(g.previousProof(transcript), old);
+}
+
+TEST(Group, StricterMembership1)
+{
+    QTemporaryDir dir;
+    xmouse::security::Group g(dir.path());
+    const QByteArray fingerprint(32, 'f');
+    const QJsonObject members{{"kept", QString::fromLatin1(fingerprint.toHex())}, {"empty", ""}};
+
+    g.load();
+    g.create("desk");
+    EXPECT_FALSE(g.mayUsePrevious("kept", fingerprint));
+    g.rekey(xmouse::security::random_bytes(XMOUSE_GROUP_KEY_SIZE), 2, members);
+    EXPECT_TRUE(g.mayUsePrevious("kept", fingerprint));
+    EXPECT_FALSE(g.mayUsePrevious("kept", QByteArray(32, 'x')));
+    EXPECT_FALSE(g.mayUsePrevious("kept", QByteArray()));
+    EXPECT_FALSE(g.mayUsePrevious("removed", fingerprint));
+    EXPECT_FALSE(g.mayUsePrevious("empty", QByteArray()));
+
+    xmouse::security::Group again(dir.path());
+    again.load();
+    EXPECT_TRUE(again.mayUsePrevious("kept", fingerprint));
+    again.adopt(again.id(), again.name(), again.key(), 3);
+    EXPECT_TRUE(again.holders().isEmpty());
+    EXPECT_FALSE(again.mayUsePrevious("kept", fingerprint));
+}
+
+TEST(Group, StricterMembership2)
+{
+    QTemporaryDir dir;
+    xmouse::security::Group g(dir.path());
+
+    g.load();
+    g.create("desk");
+    g.rekey(xmouse::security::random_bytes(XMOUSE_GROUP_KEY_SIZE), 2);
+    EXPECT_TRUE(g.hasPrevious());
+    EXPECT_FALSE(g.mayUsePrevious(g.self(), QByteArray(32, 'f')));
 }
 
 TEST(Group, RekeyIgnoresAnOldEpoch)

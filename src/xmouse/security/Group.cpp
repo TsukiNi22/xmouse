@@ -74,6 +74,7 @@ void xmouse::security::Group::load(void)
     this->_key = QByteArray::fromBase64(group.value("key").toString().toLatin1());
     this->_previous = QByteArray::fromBase64(group.value("previous").toString().toLatin1());
     this->_epoch = group.value("epoch").toInt(0);
+    this->_holders = group.value("previousMembers").toObject(); // none written: the key before is taken from nobody
     if (!this->_id.isEmpty() && this->_key.size() != XMOUSE_GROUP_KEY_SIZE) _unlikely
         throw utils::exception::ErrorException(utils::exception::ExternalCode::Group, "Invalid key in " + (this->_dir + "/group.json").toStdString());
 }
@@ -82,6 +83,7 @@ void xmouse::security::Group::save(void) const
 {
     if (this->_id.isEmpty()) {(void)QFile::remove(this->_dir + "/group.json"); return;}
     write_json(this->_dir + "/group.json", QJsonObject{
+        {"previousMembers", this->_holders},
         {"id", this->_id},
         {"name", this->_name},
         {"key", QString::fromLatin1(this->_key.toBase64())},
@@ -96,6 +98,7 @@ void xmouse::security::Group::create(const QString& name)
     this->_name = name.trimmed().left(64);
     this->_key = random_bytes(XMOUSE_GROUP_KEY_SIZE);
     this->_previous.clear();
+    this->_holders = QJsonObject();
     this->_epoch = 1;
     this->save();
 }
@@ -108,17 +111,26 @@ void xmouse::security::Group::adopt(const QString& id, const QString& name, cons
     this->_name = name.left(64);
     this->_key = key;
     this->_previous.clear();
+    this->_holders = QJsonObject();
     this->_epoch = epoch;
     this->save();
 }
 
-void xmouse::security::Group::rekey(const QByteArray& key, const int epoch)
+void xmouse::security::Group::rekey(const QByteArray& key, const int epoch, const QJsonObject& holders)
 {
     if (key.size() != XMOUSE_GROUP_KEY_SIZE || epoch <= this->_epoch) return; // an old or broken key is never taken
     this->_previous = this->_key;
     this->_key = key;
     this->_epoch = epoch;
+    this->_holders = holders;
     this->save();
+}
+
+bool xmouse::security::Group::mayUsePrevious(const QString& id, const QByteArray& fingerprint) const
+{
+    const QByteArray listed = QByteArray::fromHex(this->_holders.value(id).toString().toLatin1());
+
+    return this->hasPrevious() && !listed.isEmpty() && constant_equal(listed, fingerprint);
 }
 
 void xmouse::security::Group::leave(void)
@@ -129,6 +141,7 @@ void xmouse::security::Group::leave(void)
     this->_key.clear();
     this->_previous.fill('\0');
     this->_previous.clear();
+    this->_holders = QJsonObject();
     this->_epoch = 0;
     this->save();
 }

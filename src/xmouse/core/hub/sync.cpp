@@ -87,6 +87,19 @@ void xmouse::core::Hub::publishSelf_(void)
     this->rebuildLayout_();
 }
 
+QJsonObject xmouse::core::Hub::identities_(void) const
+{
+    QJsonObject members;
+
+    for (const QString& id: this->_state.ids("device/")) {
+        const QJsonObject device = this->_state.value("device/" + id).toObject();
+
+        if (this->_state.contains("removed/" + id) || !device.value("via").toString().isEmpty()) continue;
+        members[id] = device.value("fp");
+    }
+    return members;
+}
+
 void xmouse::core::Hub::rebuildLayout_(void)
 {
     Layout layout;

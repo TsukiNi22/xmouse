@@ -345,6 +345,7 @@ class Hub: public QObject {
         void onDatagram_(const QString& sender, const QHostAddress& from, const quint16 port, const QByteArray& inner);
         void probeUdp_(void);
         _cold _nodiscard QStringList links_(void) const; // members and pads linked here (published)
+        _cold _nodiscard QJsonObject identities_(void) const; // id -> certificate fingerprint of the members now (not removed, not a phone / pad)
 
         /* my cursor (cursor.cpp, keys.cpp, presence.cpp, pad_cursor.cpp) */
         void onCrossed_(const QPoint& local, const QPoint& push);

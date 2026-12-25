@@ -23,15 +23,20 @@ File Description:
 #include <utils/utils.hpp>
 #include "xmouse/security/Certificate.hpp"
 #include "xmouse/security/PairingCode.hpp"
+#include "xmouse/net/link/Protocol.hpp"
 #include "xmouse/security/Crypto.hpp"
 #include "xmouse/security/Group.hpp"
+#include "xmouse/net/web/Server.hpp"
 #include "xmouse/net/link/Mesh.hpp"
 #include <QCoreApplication>
+#include <QJsonDocument>
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
 #include <QEventLoop>
 #include <QSslKey>
 #include <memory>
+#include <QFile>
+#include <QHash>
 
 //----------------------------------------------------------------//
 /* TOOLS */
@@ -44,8 +49,9 @@ struct Device {
     xmouse::security::PairingCode code;
     xmouse::net::Mesh mesh;
     QString allowed = ""; // the member id accepted by memberCheck
+    QHash<QString, QByteArray> pins;
 
-    explicit Device(const QString& name)
+    explicit Device(const QString& name, const bool shows = true)
     {
         QSslConfiguration server = QSslConfiguration::defaultConfiguration();
         QSslConfiguration client = QSslConfiguration::defaultConfiguration();
@@ -62,6 +68,13 @@ struct Device {
         ctx.tls = client;
         ctx.tlsCompat = QSslConfiguration::defaultConfiguration();
         xmouse::security::configure_tls(ctx.tlsCompat, false);
+        if (shows) {
+            ctx.tls.setLocalCertificate(this->cert.certificate());
+            ctx.tls.setPrivateKey(this->cert.key());
+            ctx.tlsCompat.setLocalCertificate(this->cert.certificate());
+            ctx.tlsCompat.setPrivateKey(this->cert.key());
+        }
+        ctx.pinned = [this](const QString& id) {return this->pins.value(id);};
         ctx.memberCheck = [this](const QString& id) {return id == this->allowed ? QString() : QString("unknown member");};
         ctx.state = []() {return QJsonObject{{"net/name", QJsonObject{{"v", "desk"}, {"c", "1"}, {"a", "x"}}}};};
         server.setLocalCertificate(this->cert.certificate());
@@ -95,6 +108,50 @@ static bool wait_for(Fn done, const int milliseconds = 20000)
     timeout.start(milliseconds);
     loop.exec();
     return done();
+}
+
+static void pair(Device& a, Device& b)
+{
+    a.allowed = b.group.self();
+    b.allowed = a.group.self();
+    a.pins[b.group.self()] = b.cert.fingerprint();
+    b.pins[a.group.self()] = a.cert.fingerprint();
+}
+
+static void use_id(Device& b, const QString& id)
+{
+    QFile file(b.dir.filePath("device.json"));
+
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    file.write(QJsonDocument(QJsonObject{{"id", id}}).toJson());
+    file.close();
+    b.group.load();
+}
+
+struct Attempt {
+    QByteArray key;
+    QJsonObject members;
+    QString failure = "";
+
+    Attempt(Device& from, Device& to)
+    {
+        QObject::connect(&from.mesh, &xmouse::net::Mesh::message, &from.mesh, [this](const QString&, const QJsonObject& o) {
+            if (o.value("t") != "rekey") return;
+            this->key = QByteArray::fromBase64(o.value("key").toString().toLatin1());
+            this->members = o.value("members").toObject();
+        });
+        QObject::connect(&from.mesh, &xmouse::net::Mesh::linkFailed, &from.mesh, [this](const QString&, const QString& reason) {this->failure = reason;});
+        from.mesh.setCandidates(to.group.self(), {{"127.0.0.1", to.mesh.port()}});
+        from.mesh.dialNow();
+    };
+};
+
+static QJsonObject members_of(std::initializer_list<const Device*> devices)
+{
+    QJsonObject members;
+
+    for (const Device* d: devices) members[d->group.self()] = QString::fromLatin1(d->cert.fingerprint().toHex());
+    return members;
 }
 
 //----------------------------------------------------------------//
@@ -160,8 +217,7 @@ TEST(Mesh, MembersLinkWithTheGroupKey)
 
     a.group.create("desk");
     b.group.adopt(a.group.id(), a.group.name(), a.group.key(), a.group.epoch());
-    a.allowed = b.group.self();
-    b.allowed = a.group.self();
+    pair(a, b);
     b.mesh.setCandidates(a.group.self(), {{"127.0.0.1", a.mesh.port()}});
     b.mesh.dialNow();
     ASSERT_TRUE(wait_for([&]() {return a.mesh.isOnline(b.group.self()) && b.mesh.isOnline(a.group.self());}));
@@ -176,7 +232,7 @@ TEST(Mesh, AnotherKeyIsRefused)
 
     a.group.create("desk");
     b.group.adopt(a.group.id(), a.group.name(), xmouse::security::random_bytes(XMOUSE_GROUP_KEY_SIZE), a.group.epoch());
-    a.allowed = b.group.self();
+    pair(a, b);
     QObject::connect(&b.mesh, &xmouse::net::Mesh::linkFailed, &b.mesh, [&](const QString&, const QString& reason) {failure = reason;});
     b.mesh.setCandidates(a.group.self(), {{"127.0.0.1", a.mesh.port()}});
     b.mesh.dialNow();
@@ -193,6 +249,7 @@ TEST(Mesh, AnUnknownMemberIsRefused)
 
     a.group.create("desk");
     b.group.adopt(a.group.id(), a.group.name(), a.group.key(), a.group.epoch());
+    pair(a, b);
     a.allowed = "someone else"; // b removed from the network
     QObject::connect(&b.mesh, &xmouse::net::Mesh::linkFailed, &b.mesh, [&](const QString&, const QString& reason) {failure = reason;});
     b.mesh.setCandidates(a.group.self(), {{"127.0.0.1", a.mesh.port()}});
@@ -212,8 +269,7 @@ TEST(Mesh, MessagesAndBinaryReachTheMember)
 
     a.group.create("desk");
     b.group.adopt(a.group.id(), a.group.name(), a.group.key(), a.group.epoch());
-    a.allowed = b.group.self();
-    b.allowed = a.group.self();
+    pair(a, b);
     QObject::connect(&a.mesh, &xmouse::net::Mesh::message, &a.mesh, [&](const QString&, const QJsonObject& o) {received = o;});
     QObject::connect(&a.mesh, &xmouse::net::Mesh::binary, &a.mesh, [&](const QString&, const QByteArray& d) {data = d;});
     b.mesh.setCandidates(a.group.self(), {{"127.0.0.1", a.mesh.port()}});
@@ -256,4 +312,136 @@ TEST(Mesh, JoinRefusesAnotherIdentityThanTheLink)
     ASSERT_TRUE(wait_for([&]() {return !failure.isEmpty();}));
     EXPECT_FALSE(asked); // nothing sent: the code never reached the device
     EXPECT_TRUE(failure.contains("not the device of the link"));
+}
+
+/* MEMBERSHIP */
+TEST(Mesh, StricterMembership1)
+{
+    ensure_app();
+    Device a("alpha");
+    Device b("beta");
+
+    a.group.create("desk");
+    b.group.adopt(a.group.id(), a.group.name(), a.group.key(), a.group.epoch());
+    pair(a, b);
+    a.group.rekey(xmouse::security::random_bytes(XMOUSE_GROUP_KEY_SIZE), 2, members_of({&a, &b}));
+    Attempt attempt(b, a);
+    ASSERT_TRUE(wait_for([&]() {return !attempt.key.isEmpty() || !attempt.failure.isEmpty();})) << attempt.failure.toStdString();
+    EXPECT_EQ(attempt.key, a.group.key()) << attempt.failure.toStdString();
+    EXPECT_EQ(attempt.members, a.group.holders());
+    EXPECT_TRUE(wait_for([&]() {return a.mesh.isOnline(b.group.self());}));
+}
+
+TEST(Mesh, StricterMembership2)
+{
+    ensure_app();
+    Device a("alpha");
+    Device c("gamma");
+    Device out("beta");
+
+    a.group.create("desk");
+    const QByteArray old = a.group.key();
+    a.group.rekey(xmouse::security::random_bytes(XMOUSE_GROUP_KEY_SIZE), 2, members_of({&a, &c}));
+    pair(a, c);
+    use_id(out, c.group.self());
+    out.group.adopt(a.group.id(), a.group.name(), old, 1);
+    out.allowed = a.group.self();
+    out.pins[a.group.self()] = a.cert.fingerprint();
+    Attempt attempt(out, a);
+    ASSERT_TRUE(wait_for([&]() {return !attempt.key.isEmpty() || !attempt.failure.isEmpty();}));
+    EXPECT_TRUE(attempt.key.isEmpty());
+    EXPECT_FALSE(a.mesh.isOnline(c.group.self()));
+}
+
+TEST(Mesh, StricterMembership3)
+{
+    ensure_app();
+    Device a("alpha");
+    Device c("gamma");
+    Device out("beta");
+
+    a.group.create("desk");
+    pair(a, c);
+    use_id(out, c.group.self());
+    out.group.adopt(a.group.id(), a.group.name(), a.group.key(), a.group.epoch());
+    out.allowed = a.group.self();
+    out.pins[a.group.self()] = a.cert.fingerprint();
+    Attempt attempt(out, a);
+    ASSERT_TRUE(wait_for([&]() {return !attempt.failure.isEmpty();}));
+    EXPECT_FALSE(a.mesh.isOnline(c.group.self()));
+}
+
+TEST(Mesh, StricterMembership4)
+{
+    ensure_app();
+    Device a("alpha");
+    Device b("beta");
+
+    a.group.create("desk");
+    b.group.adopt(a.group.id(), a.group.name(), a.group.key(), a.group.epoch());
+    pair(a, b);
+    a.group.rekey(xmouse::security::random_bytes(XMOUSE_GROUP_KEY_SIZE), 2, members_of({&a}));
+    Attempt attempt(b, a);
+    ASSERT_TRUE(wait_for([&]() {return !attempt.key.isEmpty() || !attempt.failure.isEmpty();}));
+    EXPECT_TRUE(attempt.key.isEmpty());
+    EXPECT_FALSE(a.mesh.isOnline(b.group.self()));
+}
+
+TEST(Mesh, StricterMembership5)
+{
+    ensure_app();
+    Device a("alpha");
+    Device b("beta", false);
+
+    a.group.create("desk");
+    b.group.adopt(a.group.id(), a.group.name(), a.group.key(), a.group.epoch());
+    pair(a, b);
+    Attempt attempt(b, a);
+    ASSERT_TRUE(wait_for([&]() {return !attempt.failure.isEmpty();}));
+    EXPECT_TRUE(attempt.failure.contains("update xmouse")) << attempt.failure.toStdString();
+    EXPECT_FALSE(a.mesh.isOnline(b.group.self()));
+}
+
+TEST(Mesh, StricterMembership6)
+{
+    ensure_app();
+    Device a("alpha", false);
+    Device b("beta");
+
+    a.group.create("desk");
+    b.group.adopt(a.group.id(), a.group.name(), a.group.key(), a.group.epoch());
+    pair(a, b);
+    Attempt attempt(b, a);
+    ASSERT_TRUE(wait_for([&]() {return b.mesh.isOnline(a.group.self()) || !attempt.failure.isEmpty();}));
+    EXPECT_TRUE(b.mesh.isOnline(a.group.self())) << attempt.failure.toStdString();
+}
+
+TEST(Mesh, StricterMembership7)
+{
+    ensure_app();
+    Device v("alpha");
+    Device r("beta");
+    xmouse::net::Server server;
+    QSslConfiguration tls = QSslConfiguration::defaultConfiguration();
+    const QByteArray nonce = xmouse::security::random_bytes(32);
+    const QString ghost = "0123456789abcdef01234567";
+    QString failure = "";
+    bool answered = false;
+
+    v.group.create("desk");
+    tls.setLocalCertificate(r.cert.certificate());
+    tls.setPrivateKey(r.cert.key());
+    xmouse::security::configure_tls(tls, false);
+    ASSERT_NO_THROW(server.listen("127.0.0.1", 0, tls));
+    QObject::connect(&server, &xmouse::net::Server::newSocket, &server, [&](xmouse::net::WebSocket* ws, const QString&) {
+        ws->setParent(&server);
+        QObject::connect(ws, &xmouse::net::WebSocket::textReceived, ws, [&](const QString&) {answered = true;});
+        ws->sendText(QString::fromUtf8(QJsonDocument(QJsonObject{{"t", "hello"}, {"v", XMOUSE_PROTOCOL_VERSION}, {"id", ghost}, {"name", "ghost"}, {"os", "linux"}, {"group", v.group.tag()}, {"nonce", QString::fromLatin1(nonce.toBase64())}}).toJson()));
+    });
+    QObject::connect(&v.mesh, &xmouse::net::Mesh::linkFailed, &v.mesh, [&](const QString&, const QString& reason) {failure = reason;});
+    v.mesh.setCandidates("aaaaaaaaaaaaaaaaaaaaaaaa", {{"127.0.0.1", server.port()}});
+    v.mesh.dialNow();
+    ASSERT_TRUE(wait_for([&]() {return !failure.isEmpty() || v.mesh.isOnline(ghost);}));
+    EXPECT_FALSE(v.mesh.isOnline(ghost));
+    EXPECT_FALSE(answered);
 }

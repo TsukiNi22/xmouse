@@ -38,7 +38,7 @@ void xmouse::core::Hub::createNetwork(const QString& name)
 
     if (this->_group.joined()) this->leave();
     this->_group.create(label);
-    this->_udp.setKeys(this->_group.key(), this->_group.epoch(), QByteArray());
+    this->_udp.setKeys(this->_group.key(), this->_group.epoch());
     this->_state.clear();
     this->_state.setSelf(this->_group.self());
     (void)this->_state.set("net/name", label);
@@ -88,7 +88,7 @@ void xmouse::core::Hub::onJoined_(const QJsonObject& welcome, const QString& thr
         emit this->joinResult(false, e.what());
         return;
     }
-    this->_udp.setKeys(this->_group.key(), this->_group.epoch(), QByteArray());
+    this->_udp.setKeys(this->_group.key(), this->_group.epoch());
     this->_state.clear();
     this->_state.setSelf(this->_group.self());
     (void)this->_state.merge(welcome.value("state").toObject());
@@ -116,7 +116,7 @@ void xmouse::core::Hub::leave(void)
     for (const QString& id: this->_foreign.keys())
         this->foreignLeave_(id);
     this->_group.leave();
-    this->_udp.setKeys(QByteArray(), 0, QByteArray());
+    this->_udp.setKeys(QByteArray(), 0);
     this->_udpUp.clear();
     this->_udpPath.clear();
     this->_state.clear();
@@ -139,10 +139,10 @@ void xmouse::core::Hub::removeMember(const QString& id)
 
     // New key for the others only: the removed device keeps an old key that opens nothing
     key = security::random_bytes(XMOUSE_GROUP_KEY_SIZE);
-    this->_group.rekey(key, this->_group.epoch() + 1);
-    this->_udp.setKeys(this->_group.key(), this->_group.epoch(), this->_group.previous());
+    this->_group.rekey(key, this->_group.epoch() + 1, this->identities_());
+    this->_udp.setKeys(this->_group.key(), this->_group.epoch());
     for (const QString& peer: this->_mesh.ids())
-        if (peer != id) this->_mesh.send(peer, QJsonObject{{"t", "rekey"}, {"key", QString::fromLatin1(key.toBase64())}, {"epoch", this->_group.epoch()}});
+        if (peer != id) this->_mesh.send(peer, QJsonObject{{"t", "rekey"}, {"key", QString::fromLatin1(key.toBase64())}, {"epoch", this->_group.epoch()}, {"members", this->_group.holders()}});
     this->_mesh.drop(id, "removed from the network");
     this->foreignLeave_(id);
     this->_log.alert("network", id, "member removed (key rotated, epoch " + QString::number(this->_group.epoch()) + ")");

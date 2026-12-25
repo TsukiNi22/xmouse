@@ -77,8 +77,8 @@ void xmouse::core::Hub::onMessage_(const QString& id, const QJsonObject& o)
     }
     if (type == "rekey") {
         if (!this->_mesh.isOnline(id)) return;
-        this->_group.rekey(QByteArray::fromBase64(o.value("key").toString().toLatin1()), o.value("epoch").toInt());
-        this->_udp.setKeys(this->_group.key(), this->_group.epoch(), this->_group.previous());
+        this->_group.rekey(QByteArray::fromBase64(o.value("key").toString().toLatin1()), o.value("epoch").toInt(), o.value("members").toObject()); // the list of the sender: mine may be behind
+        this->_udp.setKeys(this->_group.key(), this->_group.epoch());
         return;
     }
     if (type == "clip") {this->onRemoteClipboard_(id, o); return;}

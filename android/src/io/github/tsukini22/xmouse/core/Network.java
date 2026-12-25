@@ -23,6 +23,7 @@ public final class Network {
     private String _name = "";
     private byte[] _key = new byte[0];
     private byte[] _previous = new byte[0];
+    private Map<String, Object> _holders = Json.obj(); // id -> certificate fingerprint of the members at the last rotation: they may still show _previous
     private int _epoch = 0;
 
     public Network(Store store) {this._store = store;}
@@ -37,12 +38,13 @@ public final class Network {
         this._key = Crypto.unb64(Json.str(o, "key", ""));
         this._previous = Crypto.unb64(Json.str(o, "previous", ""));
         this._epoch = (int) Json.num(o, "epoch", 0);
+        this._holders = Json.map(o.get("previousMembers")); // none written: the key before is taken from nobody
         if (this._key.length != KEY_SIZE) {this._id = ""; this._key = new byte[0];}
         this.save();
     }
 
     private void save() {
-        this._store.save(Json.write(Json.obj("self", this._self, "id", this._id, "name", this._name, "key", Crypto.b64(this._key), "previous", Crypto.b64(this._previous), "epoch", this._epoch)));
+        this._store.save(Json.write(Json.obj("self", this._self, "id", this._id, "name", this._name, "key", Crypto.b64(this._key), "previous", Crypto.b64(this._previous), "epoch", this._epoch, "previousMembers", this._holders)));
     }
 
     public synchronized void create(String name) {
@@ -50,6 +52,7 @@ public final class Network {
         this._name = name;
         this._key = Crypto.random(KEY_SIZE);
         this._previous = new byte[0];
+        this._holders = Json.obj();
         this._epoch = 1;
         this.save();
     }
@@ -60,16 +63,26 @@ public final class Network {
         this._name = name;
         this._key = key;
         this._previous = new byte[0];
+        this._holders = Json.obj();
         this._epoch = epoch;
         this.save();
     }
 
-    public synchronized void rekey(byte[] key, int epoch) {
+    // holders: who stays in the network (the only ones allowed to show the key before)
+    public synchronized void rekey(byte[] key, int epoch, Map<String, Object> holders) {
         if (key.length != KEY_SIZE || epoch <= this._epoch) return;
         this._previous = this._key;
         this._key = key;
         this._epoch = epoch;
+        this._holders = holders;
         this.save();
+    }
+
+    public synchronized Map<String, Object> holders() {return this._holders;}
+
+    public synchronized boolean mayUsePrevious(String id, byte[] fingerprint) {
+        byte[] listed = Crypto.unhex(Json.str(this._holders, id, ""));
+        return this._previous.length == KEY_SIZE && listed.length > 0 && Crypto.equal(listed, fingerprint);
     }
 
     public synchronized void leave() {
@@ -77,6 +90,7 @@ public final class Network {
         this._name = "";
         this._key = new byte[0];
         this._previous = new byte[0];
+        this._holders = Json.obj();
         this._epoch = 0;
         this.save();
     }

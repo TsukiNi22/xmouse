@@ -145,12 +145,17 @@ void xmouse::net::Peer::sendHello_(void)
     });
 }
 
+QByteArray xmouse::net::Peer::peerIdentity_(void) const
+{
+    const QSslSocket* socket = this->_ws ? this->_ws->socket() : nullptr;
+
+    if (!socket || socket->peerCertificate().isNull()) return {};
+    return security::Certificate::fingerprintOf(socket->peerCertificate());
+}
+
 void xmouse::net::Peer::onOpened_(void)
 {
-    QSslSocket* socket = this->_ws ? this->_ws->socket() : nullptr;
-
-    if (!socket) {this->fail_("no socket"); return;}
-    this->_serverFingerprint = security::Certificate::fingerprintOf(socket->peerCertificate());
+    this->_serverFingerprint = this->peerIdentity_();
     if (this->_serverFingerprint.isEmpty()) {this->fail_("the device has no certificate"); return;}
     if (!this->_expected.isEmpty() && !security::constant_equal(this->_expected, this->_serverFingerprint)) {
         this->fail_("this is not the device of the link (another identity answered): nothing sent");
@@ -178,7 +183,9 @@ void xmouse::net::Peer::onHello_(const QJsonObject& o)
     if (this->_mode == "member") {
         if (!this->_ctx.group->joined()) {this->fail_("not in a network"); return;}
         if (o.value("group").toString() != this->_ctx.group->tag()) {this->fail_("another network"); return;}
-        if (!pinned.isEmpty() && !security::constant_equal(pinned, this->_serverFingerprint)) {this->fail_("the identity of " + this->_name + " changed (certificate): refused"); return;}
+        const QString refusal = this->_ctx.memberCheck ? this->_ctx.memberCheck(this->_device) : "no network";
+        if (!refusal.isEmpty()) {this->fail_(refusal); return;}
+        if (pinned.isEmpty() || !security::constant_equal(pinned, this->_serverFingerprint)) {this->fail_("the identity of " + this->_name + " changed (certificate): refused"); return;}
         proof = this->_ctx.group->memberProof(this->transcript_("client", this->_ctx.group->self()));
     } else {
         const QByteArray salt = from_b64(o.value("salt"));
@@ -216,13 +223,17 @@ void xmouse::net::Peer::onAuth_(const QJsonObject& o)
     if (this->_device.size() < 8 || this->_clientNonce.size() != 32 || proof.size() != 32) {this->fail_("malformed auth"); return;}
     if (this->_device == this->_ctx.group->self()) {this->fail_("this is this device"); return;}
 
-    // Member: the group key (or the previous one, for a member that missed a rotation)
+    // Member: its own certificate, then the group key (or the previous one, for a member that missed a rotation)
     if (this->_mode == "member") {
         const QByteArray transcript = this->transcript_("client", this->_device);
+        const QByteArray identity = this->peerIdentity_();
+        const QByteArray pinned = this->_ctx.pinned ? this->_ctx.pinned(this->_device) : QByteArray();
         refusal = this->_ctx.memberCheck ? this->_ctx.memberCheck(this->_device) : "no network";
         if (!refusal.isEmpty()) {this->fail_(refusal); return;}
+        if (identity.isEmpty()) {this->close("stricter group membership check: update xmouse on " + this->_name); return;} // the reason reaches an older version
+        if (pinned.isEmpty() || !security::constant_equal(pinned, identity)) {this->fail_("the identity of " + this->_name + " does not match (certificate): refused"); return;}
         if (!security::constant_equal(this->_ctx.group->memberProof(transcript), proof)) {
-            if (!security::constant_equal(this->_ctx.group->previousProof(transcript), proof)) {this->fail_("wrong member proof"); return;}
+            if (!this->_ctx.group->mayUsePrevious(this->_device, identity) || !security::constant_equal(this->_ctx.group->previousProof(transcript), proof)) {this->fail_("wrong member proof"); return;}
             this->_stale = true;
         }
         this->sendWelcome_();
@@ -270,7 +281,7 @@ void xmouse::net::Peer::sendWelcome_(void)
         this->_proofKey.fill('\0');
     }
     this->sendJson(welcome);
-    if (this->_stale) this->sendJson(QJsonObject{{"t", "rekey"}, {"key", to_b64(this->_ctx.group->key())}, {"epoch", this->_ctx.group->epoch()}});
+    if (this->_stale) this->sendJson(QJsonObject{{"t", "rekey"}, {"key", to_b64(this->_ctx.group->key())}, {"epoch", this->_ctx.group->epoch()}, {"members", this->_ctx.group->holders()}});
     this->_state = PeerState::Ready;
     emit this->ready();
 }
@@ -282,7 +293,7 @@ void xmouse::net::Peer::onWelcome_(const QJsonObject& o)
 
     // Mutual: a fake device that does not know the group key / the code is caught here
     if (this->_mode == "member") {
-        if (!security::constant_equal(this->_ctx.group->memberProof(transcript), proof) && !security::constant_equal(this->_ctx.group->previousProof(transcript), proof)) {
+        if (!security::constant_equal(this->_ctx.group->memberProof(transcript), proof)) { // behind: the answer is made with the key held here
             this->fail_("the device could not prove it is a member");
             return;
         }

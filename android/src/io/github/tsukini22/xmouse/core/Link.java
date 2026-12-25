@@ -106,12 +106,7 @@ public final class Link implements Ws.Listener {
         link._code = Crypto.normalizeCode(code);
         link._mode = code.isEmpty() ? "member" : "join";
         link._expected = expected == null ? new byte[0] : expected;
-        try {
-            chain = ((SSLSocket) ws.socket()).getSession().getPeerCertificates();
-            link._serverFingerprint = Crypto.fingerprint(chain[0]);
-        } catch (Exception e) {
-            link._serverFingerprint = new byte[0];
-        }
+        link._serverFingerprint = link.peerIdentity(ws);
         link._phase = Phase.HELLO;
         ws.start(link);
         if (link._serverFingerprint.length == 0) {link.fail("the device has no certificate"); return link;}
@@ -240,6 +235,17 @@ public final class Link implements Ws.Listener {
     // ---------------------------------------------------------------- //
     // Handshake
 
+    // sha256 of the certificate shown by the other side (empty = none)
+    private byte[] peerIdentity(Ws ws) {
+        try {
+            return Crypto.fingerprint(((SSLSocket) ws.socket()).getSession().getPeerCertificates()[0]);
+        } catch (Exception e) {
+            return new byte[0];
+        }
+    }
+
+    private byte[] peerIdentity() {return this._ws == null ? new byte[0] : this.peerIdentity(this._ws);}
+
     private byte[] transcript(String role, String id) {
         return Crypto.transcript(this._serverNonce, this._clientNonce, this._serverFingerprint, this._mode + "|" + role + "|" + id);
     }
@@ -260,7 +266,9 @@ public final class Link implements Ws.Listener {
             byte[] pinned = this._ctx.pinned(this._device);
             if (!net.joined()) {this.fail("not in a network"); return;}
             if (!Json.str(o, "group", "").equals(net.tag())) {this.fail("another network"); return;}
-            if (pinned.length > 0 && !Crypto.equal(pinned, this._serverFingerprint)) {this.fail("the identity of " + this._name + " changed (certificate): refused"); return;}
+            String refusal = this._ctx.memberCheck(this._device);
+            if (!refusal.isEmpty()) {this.fail(refusal); return;}
+            if (pinned.length == 0 || !Crypto.equal(pinned, this._serverFingerprint)) {this.fail("the identity of " + this._name + " changed (certificate): refused"); return;}
             proof = net.memberProof(this.transcript("client", net.self()));
         } else {
             byte[] salt = Crypto.unb64(Json.str(o, "salt", ""));
@@ -288,8 +296,12 @@ public final class Link implements Ws.Listener {
             byte[] transcript = this.transcript("client", this._device);
             String refusal = this._ctx.memberCheck(this._device);
             if (!refusal.isEmpty()) {this.fail(refusal); return;}
+            byte[] identity = this.peerIdentity();
+            byte[] pinned = this._ctx.pinned(this._device);
+            if (identity.length == 0) {this.close("stricter group membership check: update xmouse on " + this._name); return;} // the reason reaches an older version
+            if (pinned.length == 0 || !Crypto.equal(pinned, identity)) {this.fail("the identity of " + this._name + " does not match (certificate): refused"); return;}
             if (!Crypto.equal(net.memberProof(transcript), proof)) {
-                if (!Crypto.equal(net.previousProof(transcript), proof)) {this.fail("wrong member proof"); return;}
+                if (!net.mayUsePrevious(this._device, identity) || !Crypto.equal(net.previousProof(transcript), proof)) {this.fail("wrong member proof"); return;}
                 this._stale = true;
             }
             this.sendWelcome();
@@ -323,7 +335,7 @@ public final class Link implements Ws.Listener {
             this._proofKey = new byte[0];
         }
         this.sendJson(welcome);
-        if (this._stale) this.sendJson(Json.obj("t", "rekey", "key", Crypto.b64(net.key()), "epoch", net.epoch()));
+        if (this._stale) this.sendJson(Json.obj("t", "rekey", "key", Crypto.b64(net.key()), "epoch", net.epoch(), "members", net.holders()));
         this._phase = Phase.READY;
         this._listener.onReady(this);
     }
@@ -333,7 +345,7 @@ public final class Link implements Ws.Listener {
         byte[] proof = Crypto.unb64(Json.str(o, "proof", ""));
         byte[] transcript = this.transcript("server", this._device);
         if (this._mode.equals("member")) {
-            if (!Crypto.equal(net.memberProof(transcript), proof) && !Crypto.equal(net.previousProof(transcript), proof)) {this.fail("the device could not prove it is a member"); return;}
+            if (!Crypto.equal(net.memberProof(transcript), proof)) {this.fail("the device could not prove it is a member"); return;}
             this._phase = Phase.READY;
             this._listener.onReady(this);
             return;
