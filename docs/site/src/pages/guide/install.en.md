@@ -10,7 +10,7 @@ Every device of the network runs xmouse: computers run the program, phones run t
 
 ## Linux {#linux}
 
-The packages (`rpm`, `deb`, Arch) come from the package repository of xmouse, or from [my-universe](https://tsukini22.github.io/my-universe/) with the other projects:
+The `rpm` packages (no DEB / Arch package since 1.0.21: build from the sources there) come from the package repository of xmouse, or from [my-universe](https://tsukini22.github.io/my-universe/) with the other projects:
 
 ```bash "Terminal"
 curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | bash -s -- --install

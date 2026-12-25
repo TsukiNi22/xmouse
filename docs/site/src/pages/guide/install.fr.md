@@ -8,7 +8,7 @@ Chaque appareil du réseau lance xmouse : les ordinateurs lancent le programme, 
 
 ## Linux {#linux}
 
-Les paquets (`rpm`, `deb`, Arch) viennent du dépôt de paquets de xmouse, ou de [my-universe](https://tsukini22.github.io/my-universe/) avec les autres projets :
+Les paquets `rpm` (plus de paquet DEB / Arch depuis la 1.0.21 : compilez les sources) viennent du dépôt de paquets de xmouse, ou de [my-universe](https://tsukini22.github.io/my-universe/) avec les autres projets :
 
 ```bash "Terminal"
 curl -fsSL https://raw.githubusercontent.com/TsukiNi22/xmouse/main/setup.sh | bash -s -- --install

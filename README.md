@@ -91,6 +91,9 @@ Android: the app is on the page of every device (`https://<address>:47900/`) and
 > [!NOTE]
 > Every package has a pre-release/unstable version named `<package_name>-pre`, obsoleted by any stable package of the same version or higher; the same packages exist as RPM, DEB and Arch (`.pkg.tar.zst`), and as `mingw64-*` for Windows (rpm / deb).
 
+> [!IMPORTANT]
+> DEB and Arch packages are not published since 1.0.21: built on Fedora, they do not install on Debian / Arch. Build from source there.
+
 | File Name | Content |
 | --------- | ------- |
 | `xmouse` | Install the default package (`xmouse-op`) |

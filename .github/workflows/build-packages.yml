@@ -19,6 +19,8 @@ env:
   PACKAGE_BIN: "ON"
   PACKAGE_LIB: "OFF"
   PACKAGE_DEV: "OFF"
+  # DEB / Arch: not published while they are built on Fedora and do not install on Debian / Arch
+  PUBLISH_DEB_ARCH: 'false'
 
 jobs:
   # The android app (touchpad, screen lent to the network): embedded in every binary (each device serves it), attached to the release
@@ -186,6 +188,10 @@ jobs:
           [ "$PACKAGE_DEV" = "ON" ] && check "$DEV" any
           check "$BASE" any
 
+      - name: Leave the DEB / Arch files out
+        if: env.PUBLISH_DEB_ARCH != 'true'
+        run: rm -f build/*.deb build/*.pkg.tar.zst
+
       - name: Bundle the Linux tarball (bin/xmouse, menu entry, icon, GNOME extension)
         run: |
           set -euo pipefail
@@ -285,6 +291,10 @@ jobs:
           done
           [ "$PACKAGE_DEV" = "ON" ] && check "$DEV" "$DEV-*-win64-headers.@ext@"
           check "$BASE" "$BASE-*-win64.@ext@"
+
+      - name: Leave the DEB files out
+        if: env.PUBLISH_DEB_ARCH != 'true'
+        run: rm -f build/*.deb
 
       - name: Bundle the Windows zip and installer (xmouse.exe + its dll, install.ps1, setup)
         run: |
@@ -441,6 +451,7 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase "${{ secrets.GPG_PASSPHRASE }}" --detach-sign --armor repodata/repomd.xml
 
       - name: Sync files into gh-pages (DEB)
+        if: env.PUBLISH_DEB_ARCH == 'true'
         run: |
           set -euo pipefail
           POOL_DIR="gh-pages/debian/pool/main"
@@ -459,6 +470,7 @@ jobs:
           prune_pre "$POOL_DIR" deb
 
       - name: Update metadata and signature (DEB)
+        if: env.PUBLISH_DEB_ARCH == 'true'
         working-directory: gh-pages/debian
         run: |
           set -euo pipefail
@@ -494,6 +506,7 @@ jobs:
             --clearsign -o dists/stable/InRelease dists/stable/Release
 
       - name: Sync files into gh-pages (Arch)
+        if: env.PUBLISH_DEB_ARCH == 'true'
         run: |
           set -euo pipefail
           REPO_DIR="gh-pages/arch/x86_64"
@@ -514,6 +527,7 @@ jobs:
               | while read -r file; do echo "Prune old pre-release: $file"; rm -f "${REPO_DIR:?}/${file:?}" "${REPO_DIR:?}/${file:?}.sig"; done
 
       - name: Update metadata and signature (Arch)
+        if: env.PUBLISH_DEB_ARCH == 'true'
         working-directory: gh-pages/arch/x86_64
         run: |
           set -euo pipefail
