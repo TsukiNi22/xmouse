@@ -57,6 +57,9 @@ set(SRC
     xmouse/net/link/Mesh.cpp
     xmouse/net/link/Datagrams.cpp
 
+    ## Interfaces (sub-part: ui)
+    xmouse/ui/tty/LineReader.cpp
+
     ## Platform (sub-part: platform)
     xmouse/desktop/input/Keymap.cpp
 )

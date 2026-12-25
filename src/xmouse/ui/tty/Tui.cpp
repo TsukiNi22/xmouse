@@ -57,8 +57,7 @@ xmouse::ui::tty::Tui::Tui(core::Hub& hub, QObject* parent)
 
 xmouse::ui::tty::Tui::~Tui()
 {
-    this->_reader.request_stop();
-    if (this->_reader.joinable()) this->_reader.detach(); // blocked in getline: the process ends anyway
+    this->_reader.stop(); // joined before the members: the thread uses this
 }
 
 void xmouse::ui::tty::Tui::start(void)
@@ -66,12 +65,9 @@ void xmouse::ui::tty::Tui::start(void)
     this->print_("xmouse " XMOUSE_VERSION " - " + security::tls_summary());
     this->status_();
     this->print_("type 'help' for the commands");
-    this->_reader = std::jthread([this](std::stop_token stop) {
-        std::string line;
-        while (!stop.stop_requested() && std::getline(std::cin, line)) {
-            const QString text = QString::fromStdString(line).trimmed();
-            QMetaObject::invokeMethod(this, [this, text]() {this->command_(text);}, Qt::QueuedConnection);
-        }
+    this->_reader.start([this](const std::string& line) {
+        const QString text = QString::fromStdString(line).trimmed();
+        QMetaObject::invokeMethod(this, [this, text]() {this->command_(text);}, Qt::QueuedConnection);
     });
 }
 

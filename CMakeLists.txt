@@ -201,6 +201,7 @@ set(SRC_SHARED
     src/xmouse/ui/gui/window/tray.cpp
     src/xmouse/ui/gui/window/pairing.cpp
     src/xmouse/ui/tty/Tui.cpp
+    src/xmouse/ui/tty/LineReader.cpp
 
     ## Third party (sub-part: third_party)
     third_party/qrcodegen/qrcodegen.cpp

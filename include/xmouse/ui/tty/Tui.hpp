@@ -27,11 +27,11 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>              // _cold, _nodiscard
     #include "../../core/hub/Hub.hpp"       // xmouse::core::Hub
+    #include "LineReader.hpp"               // xmouse::ui::tty::LineReader
     #include <QPointer>                     // QPointer
     #include <iostream>                     // std::cout
     #include <QObject>                      // QObject
     #include <QString>                      // QString
-    #include <thread>                       // std::jthread
 
 namespace xmouse::ui::tty { // namespace start
 
@@ -43,7 +43,7 @@ class Tui final: public QObject {
 
     private:
         core::Hub& _hub;
-        std::jthread _reader; // stdin lines (portable: no socket notifier on a Windows console)
+        LineReader _reader; // stdin lines (portable: no socket notifier on a Windows console)
         QPointer<net::Peer> _pendingJoin; // device waiting the accept / refuse
         QString _pendingAccess = ""; // foreign cursor asking the panel
         QString _pendingPad = ""; // phone / pad waiting for accept / refuse
