@@ -49,6 +49,7 @@ set(SRC
     xmouse/core/layout/Layout.cpp
     xmouse/core/layout/Routing.cpp
     xmouse/core/Tools.cpp
+    xmouse/core/hub/Hub.cpp
 
     ## Security (sub-part: security)
     xmouse/security/Group.cpp

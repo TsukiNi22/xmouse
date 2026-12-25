@@ -227,7 +227,7 @@ void xmouse::core::Hub::onFilesOffer_(const QString& id, const QJsonObject& o)
         if (!this->_clipboardTransfer.isEmpty()) this->failTransfer_(this->_clipboardTransfer, "replaced by a newer copy", true);
         this->_clipboardTransfer = offer;
     }
-    this->fetch_(id, offer, files, reason == "clip" || reason == "open" ? reason : "drop");
+    this->fetch_(id, offer, files, reason == "clip" ? reason : "drop"); // "open" is chosen on this device only
 }
 
 void xmouse::core::Hub::fetch_(const QString& peer, const QString& offer, const QList<FileEntry>& files, const QString& reason)
