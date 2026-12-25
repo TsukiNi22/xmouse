@@ -23,13 +23,14 @@ import Meta from "gi://Meta";
 import Gio from "gi://Gio";
 import St from "gi://St";
 
+import {installedPaths, isCaller} from "./caller.js";
+
 //----------------------------------------------------------------//
 /* CONSTANT */
 
 const VERSION = 2; // of the D-Bus interface (xmouse checks it): 2 = windows, held buttons
 const OBJECT_PATH = "/io/github/tsukini22/xmouse";
 const INTERFACE_NAME = "io.github.tsukini22.xmouse.Shell1";
-const CALLER_NAME = "xmouse"; // only this program may arm the edges (basename of /proc/<pid>/exe)
 const EVDEV_OFFSET = 8; // X / Clutter key code = evdev code + 8
 const WHEEL_NOTCH = 120; // 1/120 of a notch, like Qt angleDelta
 const WATCHDOG_MS = 500; // a capture checked this often until it gets its first event (the input is never lost)
@@ -122,17 +123,15 @@ function normalWindows() {
         .filter((w) => w && w.get_window_type() === Meta.WindowType.NORMAL && !w.is_skip_taskbar() && !w.minimized);
 }
 
-// Program behind a bus name ("" when it cannot be read)
-function executableOf(sender) {
+// Process behind a bus name (0 when it cannot be read)
+function processOf(sender) {
     try {
         const reply = Gio.DBus.session.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
             "GetConnectionUnixProcessID", new GLib.Variant("(s)", [sender]), new GLib.VariantType("(u)"),
             Gio.DBusCallFlags.NONE, 1000, null);
-        const [pid] = reply.deepUnpack();
-        const path = GLib.file_read_link(`/proc/${pid}/exe`).replace(/ \(deleted\)$/, ""); // a rebuilt binary still runs
-        return GLib.path_get_basename(path);
+        return reply.deepUnpack()[0];
     } catch (e) {
-        return "";
+        return 0;
     }
 }
 
@@ -140,7 +139,8 @@ function executableOf(sender) {
 /* SERVICE */
 
 class XmouseService {
-    constructor() {
+    constructor(directory) {
+        this._callers = installedPaths(directory); // the only programs that may arm the edges
         this._impl = Gio.DBusExportedObject.wrapJSObject(INTERFACE, this);
         this._impl.export(Gio.DBus.session, OBJECT_PATH);
         this._owner = null; // unique bus name of the xmouse that armed the edges
@@ -274,7 +274,7 @@ class XmouseService {
             invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "another xmouse holds the edges");
             return false;
         }
-        if (executableOf(sender) !== CALLER_NAME) {
+        if (!isCaller(processOf(sender), this._callers)) {
             invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "only xmouse may use this extension");
             return false;
         }
@@ -512,7 +512,7 @@ class XmouseService {
 
 export default class XmouseExtension extends Extension {
     enable() {
-        this._service = new XmouseService();
+        this._service = new XmouseService(this.path);
     }
 
     disable() {

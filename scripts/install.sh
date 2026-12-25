@@ -132,6 +132,8 @@ fi
 if [[ "$GNOME" -eq 1 ]]; then
     mkdir -p "$EXTENSION_DIR"
     cp "$ROOT/gnome-extension/$EXTENSION/"* "$EXTENSION_DIR/"
+    # The extension accepts xmouse at its installed places only: the one of this prefix is written for it
+    printf '%s/xmouse\n' "$(cd "$PREFIX/bin" && pwd)" > "$EXTENSION_DIR/caller"
     # A new extension is only seen by GNOME Shell after a new login (Wayland): enabled now in the settings if needed
     if ! gnome-extensions enable "$EXTENSION" 2> /dev/null; then
         current="$(gsettings get org.gnome.shell enabled-extensions)"
