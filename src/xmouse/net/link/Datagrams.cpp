@@ -75,9 +75,11 @@ QByteArray xmouse::net::Datagrams::deriveKey(const QByteArray& networkKey)
 
 void xmouse::net::Datagrams::setKeys(const QByteArray& networkKey, const int epoch)
 {
-    this->_key = deriveKey(networkKey);
+    const QByteArray key = deriveKey(networkKey);
+
+    if (key != this->_key) this->_guard.clear(); // the packets of an other key do not open anyway
+    this->_key = key;
     this->_epoch = epoch;
-    this->_guard.clear();
 }
 
 QByteArray xmouse::net::Datagrams::seal(const QByteArray& key, const int epoch, const QString& sender, const QByteArray& salt, const quint32 counter, const QByteArray& inner)

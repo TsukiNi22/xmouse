@@ -52,7 +52,6 @@ void xmouse::core::Hub::onPeerLost_(const QString& id, const QString& reason)
     this->_log.info("network", id, "link lost: " + reason);
     this->_udpUp.remove(id);
     this->_udpPath.remove(id);
-    this->_udp.forget(id);
     this->_publishSoon.start();
 
     // Still reachable through another member: the cursors and the transfers go on through it

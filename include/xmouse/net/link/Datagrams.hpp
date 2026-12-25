@@ -32,6 +32,7 @@ File Description:
     #include <QUdpSocket>      // QUdpSocket
     #include <QObject>         // QObject
     #include <QString>         // QString
+    #include <QList>           // QList
     #include <QHash>           // QHash
     #include <QPair>           // QPair
 
@@ -43,6 +44,7 @@ File Description:
     #define XMOUSE_UDP_VERSION 1
     #define XMOUSE_UDP_SALT 8 // random bytes of the nonce, new at every start (and when the counter wraps)
     #define XMOUSE_UDP_MAX 1200 // biggest packet (no ip fragmentation)
+    #define XMOUSE_UDP_RUNS 64 // runs of a sender remembered against a replay
 
 namespace xmouse::net { // namespace start
 
@@ -63,27 +65,34 @@ struct Datagram {
 
 /*
  * Only the newest packet of a sender run is accepted: an older one (reordered) or the same one again (replayed) is
- * dropped. A new salt (restart of the sender) starts a new run.
+ * dropped. A new salt (restart of the sender) starts a new run, the runs before stay known: their packets are not
+ * accepted a second time.
 */
 class ReplayGuard {
     private:
-        QHash<QString, QPair<QByteArray, quint32>> _last; // sender -> (salt, highest counter seen)
+        QHash<QString, QList<QPair<QByteArray, quint32>>> _runs; // sender -> (salt, highest counter seen), last used at the end
 
     public:
         // ------------ Function ---------- //
         /* check */
         _hot _nodiscard inline bool accept(const QString& sender, const QByteArray& salt, const quint32 counter)
         {
-            auto it = this->_last.find(sender);
+            QList<QPair<QByteArray, quint32>>& runs = this->_runs[sender];
 
-            if (it != this->_last.end() && it->first == salt && counter <= it->second) return false;
-            this->_last[sender] = {salt, counter};
+            for (qsizetype i = runs.size() - 1; i >= 0; --i) {
+                if (runs[i].first != salt) continue;
+                if (counter <= runs[i].second) return false;
+                runs[i].second = counter;
+                if (i != runs.size() - 1) runs.move(i, runs.size() - 1);
+                return true;
+            }
+            if (runs.size() >= XMOUSE_UDP_RUNS) runs.removeFirst();
+            runs.append({salt, counter});
             return true;
         };
 
         /* setter */
-        _cold inline void forget(const QString& sender) {this->_last.remove(sender);};
-        _cold inline void clear(void)                   {this->_last.clear();};
+        _cold inline void clear(void) {this->_runs.clear();};
 };
 
 /*
@@ -121,7 +130,6 @@ class Datagrams: public QObject {
         // ------------ Function ---------- //
         /* setter */
         _cold inline void setSelf(const QString& self) {this->_self = self;};
-        _cold inline void forget(const QString& id)    {this->_guard.forget(id);};
 
         /* getter */
         _cold _nodiscard inline bool isBound(void) const {return this->_bound;};

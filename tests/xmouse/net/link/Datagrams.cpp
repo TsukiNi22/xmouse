@@ -102,8 +102,10 @@ TEST(Datagrams, OnlyTheNewestPacketOfARunIsAccepted)
     EXPECT_TRUE(guard.accept("A", run1, 6));
     EXPECT_TRUE(guard.accept("B", run1, 1)); // another sender
     EXPECT_TRUE(guard.accept("A", run2, 1)); // the sender restarted (new salt)
-    guard.forget("A");
-    EXPECT_TRUE(guard.accept("A", run2, 1));
+    EXPECT_FALSE(guard.accept("A", run1, 6));
+    EXPECT_TRUE(guard.accept("A", run1, 7));
+    EXPECT_FALSE(guard.accept("A", run2, 1));
+    EXPECT_TRUE(guard.accept("A", run2, 2));
 }
 
 //----------------------------------------------------------------//
