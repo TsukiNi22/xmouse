@@ -67,7 +67,6 @@ import java.security.MessageDigest;
 import java.util.List;
 import java.util.Locale;
 
-
 public class MainActivity extends Activity {
     // ---------------------------------------------------------------- //
     // Constants
@@ -200,30 +199,50 @@ public class MainActivity extends Activity {
             return false;
         }
 
-        // The network of a member (its QR code / link): this phone joins it
+        String origin = "https://" + uri.getHost() + ":" + (uri.getPort() > 0 ? uri.getPort() : DEFAULT_PORT);
+
+        // The network of a member (its QR code / link): this phone joins it, once accepted
         if (uri.getPath() == null || !uri.getPath().startsWith("/pad")) {
             Node node = NodeService.node();
-            this._prefs.edit().putBoolean("online", true).apply();
+            boolean joined = node != null && node.joined();
+            String what = joined
+                ? this.tr("This phone is in the network ", "Ce téléphone est dans le réseau ") + node.networkName() + this.tr(": it leaves it to join the network of this device.", " : il le quitte pour rejoindre le réseau de cet appareil.")
+                : this.tr("This phone joins the network of this device.", "Ce téléphone rejoint le réseau de cet appareil.");
             this.showHome();
-            if (node != null && node.joined()) {
-                new AlertDialog.Builder(this)
-                    .setTitle(this.tr("Join another network?", "Rejoindre un autre réseau ?"))
-                    .setMessage(this.tr("This phone is in the network ", "Ce téléphone est dans le réseau ") + node.networkName() + this.tr(": it leaves it to join the new one.", " : il le quitte pour rejoindre le nouveau."))
-                    .setPositiveButton(this.tr("Join", "Rejoindre"), (d, w) -> {node.leave(); node.join(link, "");})
-                    .setNegativeButton(this.tr("Cancel", "Annuler"), null)
-                    .show();
-            } else this.joinWhenReady(link, 0);
+            this.confirmLink(joined ? this.tr("Join another network?", "Rejoindre un autre réseau ?") : this.tr("Join a network?", "Rejoindre un réseau ?"), what, origin, fp, this.tr("Join", "Rejoindre"), () -> {
+                this._prefs.edit().putBoolean("online", true).apply();
+                if (joined) {node.leave(); node.join(link, "");}
+                else this.joinWhenReady(link, 0);
+            });
             return true;
         }
 
-        // The touchpad of a computer (its "Pair a phone" QR code)
-        String origin = "https://" + uri.getHost() + ":" + (uri.getPort() > 0 ? uri.getPort() : DEFAULT_PORT);
+        // The touchpad of a computer (its "Pair a phone" QR code): another computer only once accepted
+        String code = uri.getQueryParameter("code");
+        if (origin.equals(this.host()) && fp.equalsIgnoreCase(this.pin())) this.pairWith(origin, fp, code);
+        else this.confirmLink(this.tr("Pair with this computer?", "Associer à cet ordinateur ?"), this.tr("This phone becomes the touchpad of this computer and may lend it its screen.", "Ce téléphone devient le touchpad de cet ordinateur et peut lui prêter son écran."), origin, fp, this.tr("Pair", "Associer"), () -> this.pairWith(origin, fp, code));
+        return true;
+    }
+
+    private void pairWith(String origin, String fp, String code) {
         if (!origin.equals(this.host()) || !fp.equalsIgnoreCase(this.pin())) this._prefs.edit().putString("token", "").apply(); // another device: pair again
         this._prefs.edit().putString("host", origin).putString("fp", fp.toLowerCase()).apply();
-        String code = uri.getQueryParameter("code");
         this._pendingCode = code == null ? "" : code;
         this.openPad();
-        return true;
+    }
+
+    // A link is followed only once accepted, with the address and the identity of its device shown
+    private void confirmLink(String title, String what, String origin, String fp, String accept, Runnable accepted) {
+        StringBuilder identity = new StringBuilder();
+        for (int i = 0; i < 16; i += 4)
+            identity.append(i == 0 ? "" : " ").append(fp.substring(i, i + 4).toUpperCase(java.util.Locale.ROOT));
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(what + "\n\n" + origin.substring("https://".length()) + "\n" + this.tr("Identity: ", "Identité : ") + identity
+                + "\n\n" + this.tr("Accept only a link you asked for: the device shows the same identity.", "N'acceptez qu'un lien que vous avez demandé : l'appareil affiche la même identité."))
+            .setPositiveButton(accept, (d, w) -> accepted.run())
+            .setNegativeButton(this.tr("Cancel", "Annuler"), null)
+            .show();
     }
 
     // ---------------------------------------------------------------- //
