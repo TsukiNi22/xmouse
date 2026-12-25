@@ -186,3 +186,17 @@ TEST_F(HubTest, StricterPadSetting)
     this->_config->settings().pads = false;
     EXPECT_TRUE(wait_for([&]() {return pad.ended;}, 5000));
 }
+
+TEST_F(HubTest, StricterPadCode)
+{
+    for (int i = 0; i < 3; ++i) {
+        PadClient wrong(this->_hub->mesh().port());
+        ASSERT_TRUE(wrong.opened) << i;
+        wrong.pair("000-000-000");
+        ASSERT_TRUE(wait_for([&]() {return wrong.ended;}));
+    }
+    PadClient late(this->_hub->mesh().port());
+    if (late.opened && !late.ended) late.pair(this->_hub->code().display());
+    EXPECT_TRUE(wait_for([&]() {return late.ended;}, 5000));
+    EXPECT_FALSE(late.types.contains("paired"));
+}

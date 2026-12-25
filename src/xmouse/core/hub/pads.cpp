@@ -204,8 +204,10 @@ void xmouse::core::Hub::onPadText_(net::WebSocket* ws, const QString& text)
         static int failures = 0;
         const QString name = o.value("name").toString().trimmed().left(64);
         if (this->_pads.size() >= PAD_MAX_PADS) {send_json(ws, QJsonObject{{"t", "error"}, {"text", "too many pads on this device"}}); ws->close(1008, "full"); return;}
+        if (this->_mesh.isBanned(ws->peerAddress())) {ws->close(1008, "phones and web pads are refused here"); return;}
         if (!this->_code.checkPlain(o.value("code").toString())) {
             this->_log.warn("pads", "", "wrong code from a pad (" + ws->peerAddress().toString() + ")");
+            this->_mesh.context().codeFailed(ws->peerAddress()); // its address is banned past the limit
             if (++failures >= this->_config.settings().maxAuthFailures) {this->_code.rotate(); failures = 0;}
             send_json(ws, QJsonObject{{"t", "error"}, {"text", "wrong or expired code"}});
             ws->close(1008, "wrong code");
