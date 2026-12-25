@@ -558,7 +558,7 @@ public final class Node implements Link.Context, Mesh.Events {
             case "relay": {
                 if (!direct || !Json.str(o, "to", "").equals(this._net.self())) return; // this phone carries nothing for the others
                 String from = Json.str(o, "from", "");
-                if (this._state.contains("device/" + from) && !this._state.contains("removed/" + from)) this.message(from, Json.map(o.get("m")), false);
+                if (this._state.contains("device/" + from) && !this._state.contains("removed/" + from) && this.relayedThrough(id, from)) this.message(from, Json.map(o.get("m")), false);
                 return;
             }
             case "state": if (direct) this.applyDelta(Json.map(o.get("d")), id); return;
@@ -644,11 +644,28 @@ public final class Node implements Link.Context, Mesh.Events {
                 r.u8();
                 byte[] inner = r.rest();
                 if (!r.ok || inner.length == 0 || !to.equals(this._net.self()) || (inner[0] & 0xff) == RELAY) return;
-                if (this._state.contains("device/" + from) && !this._state.contains("removed/" + from)) this.binary(from, inner);
+                if (this._state.contains("device/" + from) && !this._state.contains("removed/" + from) && this.relayedThrough(id, from)) this.binary(from, inner);
                 return;
             }
             default:
         }
+    }
+
+    // A message relayed by sender says it comes from from: true when sender is on the way to it (never for one linked here)
+    private boolean relayedThrough(String sender, String from) {
+        String self = this._net.self();
+        String via = Json.str(Json.map(this._state.value("device/" + from)), "via", "");
+        String origin = via.isEmpty() ? from : via; // a phone / pad speaks through its device
+
+        if (sender.equals(from)) return true; // it speaks for itself
+        if (from.equals(self) || via.equals(self) || this._mesh.online(from)) return false; // heard here directly
+        if (sender.equals(via)) return true;
+        if (!via.isEmpty() && this._mesh.online(via)) return false; // its device is heard here directly
+        return this.linksTo(sender, origin) || this.linksTo(origin, sender);
+    }
+
+    private boolean linksTo(String device, String target) {
+        return Json.list(Json.map(this._state.value("device/" + device)).get("links")).contains(target);
     }
 
     private String nameOf(String id, String fallback) {

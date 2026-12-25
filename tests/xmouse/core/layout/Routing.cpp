@@ -114,3 +114,22 @@ TEST(Routing, ProfilePositionsAreRead)
     EXPECT_EQ(positions.value("b"), QPoint(1920, -100));
     EXPECT_TRUE(xmouse::core::profile_positions(s, "none").isEmpty());
 }
+
+//----------------------------------------------------------------//
+/* RELAY */
+
+TEST(Routing, StricterRelayedMessage1)
+{
+    xmouse::core::State s = network();
+
+    EXPECT_TRUE(xmouse::core::relayed_through(s, {"hub"}, "self", "hub", "hub"));
+    EXPECT_TRUE(xmouse::core::relayed_through(s, {"hub"}, "self", "hub", "far"));
+    EXPECT_TRUE(xmouse::core::relayed_through(s, {"hub"}, "self", "hub", "phone"));
+    (void)s.set("device/other", QJsonObject{{"name", "other"}, {"links", QJsonArray{"self"}}});
+    EXPECT_FALSE(xmouse::core::relayed_through(s, {"hub", "other"}, "self", "other", "far"));
+    EXPECT_FALSE(xmouse::core::relayed_through(s, {"hub", "other"}, "self", "other", "phone"));
+    EXPECT_FALSE(xmouse::core::relayed_through(s, {"hub", "other"}, "self", "other", "hub"));
+    EXPECT_FALSE(xmouse::core::relayed_through(s, {"hub", "far"}, "self", "hub", "far"));
+    EXPECT_FALSE(xmouse::core::relayed_through(s, {"hub"}, "self", "hub", "self"));
+    EXPECT_FALSE(xmouse::core::relayed_through(s, {"hub"}, "self", "hub", "mine"));
+}

@@ -336,6 +336,7 @@ class Hub: public QObject {
 
         /* routing, relay, udp (route.cpp) */
         _hot _nodiscard Route routeTo_(const QString& id) const;
+        _hot _nodiscard QSet<QString> online_(void) const; // members linked here now
         _hot void sendTo_(const QString& id, const QJsonObject& o, const QString& from = "");
         _hot void sendBinaryTo_(const QString& id, const QByteArray& data, const QString& from = "");
         _hot void sendHot_(const QString& id, const QByteArray& data); // moves, presence: udp when it passes

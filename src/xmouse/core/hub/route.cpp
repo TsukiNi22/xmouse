@@ -46,13 +46,18 @@ _hot static QJsonObject relay_json(const QString& to, const QString& from, const
 
 xmouse::core::Route xmouse::core::Hub::routeTo_(const QString& id) const
 {
-    const QStringList ids = this->_mesh.ids();
-    const QSet<QString> online(ids.begin(), ids.end());
     QSet<QString> pads;
 
     for (const Pad& p: this->_pads)
         if (p.display && p.screenOn) pads.insert(p.id);
-    return route_to(this->_state, online, pads, this->_group.self(), id);
+    return route_to(this->_state, this->online_(), pads, this->_group.self(), id);
+}
+
+QSet<QString> xmouse::core::Hub::online_(void) const
+{
+    const QStringList ids = this->_mesh.ids();
+
+    return QSet<QString>(ids.begin(), ids.end());
 }
 
 QStringList xmouse::core::Hub::links_(void) const
@@ -149,6 +154,7 @@ void xmouse::core::Hub::onRelay_(const QString& id, const QJsonObject& o)
 
     if (!this->_mesh.isOnline(id) || to.isEmpty() || from.isEmpty() || inner.isEmpty()) return; // members relay, never a pad
     if (!this->_state.contains("device/" + from) || this->_state.contains("removed/" + from)) return;
+    if (!relayed_through(this->_state, this->online_(), this->_group.self(), id, from)) return; // its rights are applied
     if (to == this->_group.self()) {this->onMessage_(from, inner); return;}
     if (this->_pads.contains(to)) {this->deliverToPad_(to, from, inner); return;}
     if (!this->_config.settings().relay || hops + 1 >= XMOUSE_RELAY_HOPS) return;
@@ -168,6 +174,7 @@ void xmouse::core::Hub::onRelayBinary_(const QString& id, const QByteArray& data
 
     if (!r.ok() || inner.isEmpty() || !this->_mesh.isOnline(id) || to.isEmpty() || from.isEmpty()) return;
     if (!this->_state.contains("device/" + from) || this->_state.contains("removed/" + from)) return;
+    if (!relayed_through(this->_state, this->online_(), this->_group.self(), id, from)) return;
     if (static_cast<std::uint8_t>(inner[0]) == static_cast<std::uint8_t>(net::Binary::Relay)) return; // never nested
     if (to == this->_group.self()) {this->onBinary_(from, inner); return;}
     if (this->_pads.contains(to)) {this->deliverBinaryToPad_(to, from, inner); return;}

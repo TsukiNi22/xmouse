@@ -68,6 +68,21 @@ xmouse::core::Route xmouse::core::route_to(const State& state, const QSet<QStrin
 }
 
 //----------------------------------------------------------------//
+/* RELAY */
+
+bool xmouse::core::relayed_through(const State& state, const QSet<QString>& online, const QString& self, const QString& sender, const QString& from)
+{
+    const QString via = state.value("device/" + from).toObject().value("via").toString();
+    const QString origin = via.isEmpty() ? from : via; // a phone / pad speaks through its device
+
+    if (sender == from) return true; // it speaks for itself (first hop)
+    if (from == self || via == self || online.contains(from)) return false; // heard here directly
+    if (sender == via) return true;
+    if (!via.isEmpty() && online.contains(via)) return false; // its device is heard here directly
+    return links_to(state.value("device/" + sender).toObject(), origin) || links_to(state.value("device/" + origin).toObject(), sender);
+}
+
+//----------------------------------------------------------------//
 /* PROFILES */
 
 QHash<QString, QPoint> xmouse::core::profile_positions(const State& state, const QString& name)

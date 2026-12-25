@@ -63,6 +63,8 @@ struct Route {
  *  "relay": false  the member refuses to carry the messages of the others
 */
 _hot _nodiscard Route route_to(const State& state, const QSet<QString>& online, const QSet<QString>& pads, const QString& self, const QString& target);
+// A message relayed by sender says it comes from from: true when sender is on the way to it (never for one linked here)
+_hot _nodiscard bool relayed_through(const State& state, const QSet<QString>& online, const QString& self, const QString& sender, const QString& from);
 
 /* profiles */
 _cold _nodiscard QHash<QString, QPoint> profile_positions(const State& state, const QString& name); // profile/<name> -> {device: top left}
