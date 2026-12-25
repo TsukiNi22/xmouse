@@ -20,6 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## v1.0.21 - 2026-12-29
+### Changed
+- Stricter group membership check: update every computer and phone of your network, a version older than 1.0.21 is no longer accepted by an updated one
+- Stricter checks of what devices send and of connections: update every computer and phone of your network
+- Android: a link is confirmed, with the address and the identity of its device, before the phone uses it
+- GNOME extension: it works with an installed xmouse (log out and in after the update)
+- No DEB / Arch package for this version, the ones of 1.0.20 and before do not install on Debian / Arch: build from the sources there
+
+### Fixed
+- Terminal panel: `quit` no longer hangs (the thread reading the input is stopped before the program leaves)
+
 ## v1.0.20 - 2026-12-24
 ### Fixed
 - **Data loss** in the Windows uninstaller: it removed the whole install folder, so files that were already in a folder you chose (installer page, `/D=` or `install.ps1 -Prefix`) were deleted with it. It now removes only the files it installed, and a folder that holds something else is refused. Before uninstalling a copy of 1.0.19 or older, run the new setup over it first (zip install: the new `install.ps1`, then `-Uninstall`)

@@ -32,6 +32,10 @@ Before 1.0.15, with the GNOME extension, the cursor came back 3 seconds after it
 
 The injection needs access to `/dev/uinput`: `scripts/install.sh --uinput` adds the rule (log out and back in), the packages install it.
 
+## A device stays offline after an update {#update-all}
+
+Since 1.0.21 the check of who is a member of the network is stricter. Update **every** computer and phone of your network: an updated one no longer accepts a version older than 1.0.21. A device that still stays offline once updated: remove it, then make it join again.
+
 ## Android blocks the app (Play Protect) {#android-install}
 
 An app installed from a browser can be blocked by Play Protect: tap **More details** > **Install anyway** when offered; else turn off **Scan apps with Play Protect** in the Play Store for the install, then turn it on again. Its Accessibility service may be greyed out ("Restricted setting"): App info > the menu at the top right > **Allow restricted settings**.

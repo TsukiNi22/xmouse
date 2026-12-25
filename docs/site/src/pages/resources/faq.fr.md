@@ -30,6 +30,10 @@ Avant la 1.0.15, avec l'extension GNOME, le curseur revenait 3 secondes après �
 
 L'injection a besoin d'accéder à `/dev/uinput` : `scripts/install.sh --uinput` ajoute la règle (se déconnecter et se reconnecter), les paquets l'installent.
 
+## Un appareil reste hors ligne après une mise à jour {#update-all}
+
+Depuis la 1.0.21, la vérification de l'appartenance au réseau est plus stricte. Mettez à jour **tous** les ordinateurs et téléphones de votre réseau : un appareil à jour n'accepte plus une version antérieure à la 1.0.21. Un appareil qui reste hors ligne une fois à jour : retirez-le, puis faites-le rejoindre à nouveau.
+
 ## Android bloque l'appli (Play Protect) {#android-install}
 
 Une appli installée depuis un navigateur peut être bloquée par Play Protect : touchez **Plus d'informations** > **Installer quand même** quand c'est proposé ; sinon désactivez **Analyser les applis avec Play Protect** dans le Play Store le temps de l'installation, puis réactivez-le. Son service d'Accessibilité peut être grisé (« Paramètre restreint ») : Infos de l'appli > le menu en haut à droite > **Autoriser les paramètres restreints**.
