@@ -395,6 +395,7 @@ void xmouse::core::Hub::housekeeping_(void)
         else ++it;
     }
     if (presence) emit this->presenceChanged();
+    if (!this->_config.settings().pads) this->closePads_();
     if (!this->_away) this->_presenceDirty = this->_capture && this->_capture->knowsPointer();
 
     // Files: stalled transfers dropped, old offers forgotten

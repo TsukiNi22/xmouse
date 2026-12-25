@@ -118,6 +118,20 @@ void xmouse::core::Hub::onPadSocket_(net::WebSocket* ws, const QString& agent)
     });
 }
 
+void xmouse::core::Hub::closePads_(void)
+{
+    QList<net::WebSocket*> sockets;
+
+    for (const Pad& pad: std::as_const(this->_pads)) {
+        if (pad.control) sockets.append(pad.control);
+        if (pad.display) sockets.append(pad.display);
+    }
+    for (const QPointer<net::WebSocket>& ws: std::as_const(this->_padPending))
+        if (ws) sockets.append(ws);
+    for (net::WebSocket* ws: std::as_const(sockets))
+        if (ws->isOpen()) ws->close(1008, "phones and web pads are refused here");
+}
+
 void xmouse::core::Hub::onPadClosed_(net::WebSocket* ws)
 {
     const QString id = this->padOf_(ws);
@@ -153,6 +167,7 @@ void xmouse::core::Hub::onPadText_(net::WebSocket* ws, const QString& text)
     const QString id = this->padOf_(ws);
 
     if (o.isEmpty()) return;
+    if (!this->_config.settings().pads) {this->closePads_(); return;}
     if (!id.isEmpty()) {this->padCommand_(id, o); return;}
 
     // A paired pad comes back with its token
@@ -219,7 +234,7 @@ void xmouse::core::Hub::approvePad(const QString& pending, const bool accepted)
 
     if (!ws) return;
     ws->setProperty("xmouse_waiting", false);
-    if (!accepted) {
+    if (!accepted || !this->_config.settings().pads) {
         send_json(ws, QJsonObject{{"t", "error"}, {"text", "refused on " + this->_config.deviceName()}});
         ws->close(1008, "refused");
         return;

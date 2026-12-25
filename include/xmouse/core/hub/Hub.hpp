@@ -414,6 +414,7 @@ class Hub: public QObject {
         void onPadSocket_(net::WebSocket* ws, const QString& agent);
         void onPadText_(net::WebSocket* ws, const QString& text);
         void onPadClosed_(net::WebSocket* ws);
+        _cold void closePads_(void); // every socket of the phones / web pads (the setting went off)
         void padCommand_(const QString& pad, const QJsonObject& o);
         void deliverToPad_(const QString& pad, const QString& from, const QJsonObject& o);
         void deliverBinaryToPad_(const QString& pad, const QString& from, const QByteArray& data);

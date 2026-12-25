@@ -103,6 +103,36 @@ class HubTest: public ::testing::Test {
         };
 };
 
+// A web pad of the hub and what it was told
+struct PadClient {
+    std::unique_ptr<xmouse::net::WebSocket> socket;
+    QStringList types;
+    bool opened = false;
+    bool ended = false; // closed, or never opened
+
+    explicit PadClient(const quint16 port)
+    {
+        QSslConfiguration config = QSslConfiguration::defaultConfiguration();
+
+        xmouse::security::configure_tls(config, true);
+        this->socket.reset(xmouse::net::WebSocket::connectTo("127.0.0.1", port, "/padws", config));
+        QObject::connect(this->socket.get(), &xmouse::net::WebSocket::opened, this->socket.get(), [this]() {this->opened = true;});
+        QObject::connect(this->socket.get(), &xmouse::net::WebSocket::failed, this->socket.get(), [this]() {this->ended = true;});
+        QObject::connect(this->socket.get(), &xmouse::net::WebSocket::closed, this->socket.get(), [this]() {this->ended = true;});
+        QObject::connect(this->socket.get(), &xmouse::net::WebSocket::textReceived, this->socket.get(), [this](const QString& text) {
+            this->types.append(QJsonDocument::fromJson(text.toUtf8()).object().value("t").toString());
+        });
+        (void)wait_for([this]() {return this->opened || this->ended;});
+    };
+
+    void pair(const QString& code)
+    {
+        const QJsonObject o{{"t", "pair"}, {"code", code}, {"name", "pad"}, {"kind", "web"}};
+
+        this->socket->sendText(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)));
+    };
+};
+
 //----------------------------------------------------------------//
 /* TESTS */
 
@@ -144,4 +174,15 @@ TEST_F(HubTest, FilesOfAMemberStricterOffer)
     ASSERT_TRUE(wait_for([&]() {return !this->_hub->transfers().isEmpty();}));
     EXPECT_EQ(this->_hub->transfers().front().reason, "drop");
     mesh.stop();
+}
+
+TEST_F(HubTest, StricterPadSetting)
+{
+    PadClient pad(this->_hub->mesh().port());
+
+    ASSERT_TRUE(pad.opened);
+    pad.pair(this->_hub->code().display());
+    ASSERT_TRUE(wait_for([&]() {return pad.types.contains("paired");}));
+    this->_config->settings().pads = false;
+    EXPECT_TRUE(wait_for([&]() {return pad.ended;}, 5000));
 }
