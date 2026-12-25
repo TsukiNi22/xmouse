@@ -32,8 +32,10 @@ File Description:
     #include <QSslServer>        // QSslServer
     #include <QByteArray>        // QByteArray
     #include <functional>        // std::function
+    #include <QPointer>          // QPointer
     #include <QObject>           // QObject
     #include <QString>           // QString
+    #include <QList>             // QList
 
 namespace xmouse::net { // namespace start
 //----------------------------------------------------------------//
@@ -84,6 +86,7 @@ class TlsServer final: public QSslServer {
  *  /ws              -> websocket upgrade of a member (newSocket)
  *  /pad             -> the touchpad page (qrc :/web/pad.html)
  *  /padws           -> websocket upgrade of a phone / web pad (newPad)
+ * An upgraded socket takes small messages only until it is authenticated, and their number is limited per address
  * Every answer has strict security headers (CSP self, no-store, nosniff, frame-ancestors none)
 */
 class Server: public QObject {
@@ -94,7 +97,10 @@ class Server: public QObject {
         std::function<QJsonObject(void)> _info; // /api/info content
         std::function<bool(const QHostAddress&)> _filter; // false = connection dropped (banned address)
 
+        QList<QPointer<WebSocket>> _pending; // upgraded sockets not authenticated yet
+
         // ---------- Pre-Function -------- //
+        _cold _nodiscard bool crowded_(const QString& address); // too many sockets not authenticated (of this address, or of all)
         void onConnection_(void);
         void onRequest_(QSslSocket* socket);
         void answer_(QSslSocket* socket, const int status, const QByteArray& type, const QByteArray& body, const bool close = true);
@@ -119,7 +125,6 @@ class Server: public QObject {
 
     signals:
         void newSocket(xmouse::net::WebSocket* socket, const QString& userAgent); // owned by the receiver
-        void newLane(xmouse::net::WebSocket* socket); // /lane: an extra socket of a session's video (owned by the receiver, not authenticated yet)
         void newPad(xmouse::net::WebSocket* socket, const QString& userAgent); // /padws: a phone / web pad (owned by the receiver, not authenticated yet)
 };
 

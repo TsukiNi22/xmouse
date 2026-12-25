@@ -280,6 +280,7 @@ void xmouse::net::Peer::sendWelcome_(void)
         welcome["state"] = this->_ctx.state ? this->_ctx.state() : QJsonObject();
         this->_proofKey.fill('\0');
     }
+    if (this->_ws) this->_ws->trust(); // authenticated: its state and clipboard may be big
     this->sendJson(welcome);
     if (this->_stale) this->sendJson(QJsonObject{{"t", "rekey"}, {"key", to_b64(this->_ctx.group->key())}, {"epoch", this->_ctx.group->epoch()}, {"members", this->_ctx.group->holders()}});
     this->_state = PeerState::Ready;

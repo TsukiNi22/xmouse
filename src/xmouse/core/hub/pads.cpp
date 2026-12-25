@@ -163,6 +163,7 @@ void xmouse::core::Hub::onPadText_(net::WebSocket* ws, const QString& text)
             if (!security::constant_equal(pad.hash, hash)) continue;
             ws->setProperty("xmouse_pad", pad.id);
             ws->setProperty("xmouse_role", role);
+            ws->trust(XMOUSE_MAX_HELLO);
             if (role == "screen") {
                 if (pad.display && pad.display != ws) pad.display->close(1000, "replaced");
                 pad.display = ws;
@@ -198,6 +199,7 @@ void xmouse::core::Hub::onPadText_(net::WebSocket* ws, const QString& text)
         failures = 0;
         this->_code.rotate(); // used once
         const QString pending = security::random_id(6);
+        ws->trust(XMOUSE_MAX_HELLO); // it gave the code: it only waits for the local person
         ws->setProperty("xmouse_waiting", true);
         ws->setProperty("xmouse_name", name.isEmpty() ? QString(o.value("kind").toString() == "phone" ? "Phone" : "Browser") : name);
         ws->setProperty("xmouse_kind", o.value("kind").toString() == "phone" ? "phone" : "web");

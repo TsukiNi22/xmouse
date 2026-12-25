@@ -41,7 +41,7 @@ static constexpr int OP_PONG = 0xA;
 static const QByteArray WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 xmouse::net::WebSocket::WebSocket(QSslSocket* socket, const bool server, const QByteArray& pending, QObject* parent)
-: QObject(parent), _socket{socket}, _server{server}, _open{server}, _buffer{pending}, _maxMessage{XMOUSE_MAX_MESSAGE}
+: QObject(parent), _socket{socket}, _server{server}, _open{server}, _trusted{!server}, _buffer{pending}, _maxMessage{server ? XMOUSE_MAX_HELLO : XMOUSE_MAX_MESSAGE}
 {
     this->_socket->setParent(this);
     this->_socket->setSocketOption(QAbstractSocket::LowDelayOption, 1); // no Nagle: input latency
@@ -117,6 +117,7 @@ bool xmouse::net::WebSocket::parseHandshakeResponse_(void)
 
 void xmouse::net::WebSocket::onReadyRead_(void)
 {
+    if (this->_refused) {(void)this->_socket->readAll(); return;}
     this->_buffer.append(this->_socket->readAll());
     if (!this->_open && !this->_server && !this->parseHandshakeResponse_()) return;
     this->parseFrames_();
@@ -135,7 +136,9 @@ void xmouse::net::WebSocket::parseFrames_(void)
         QByteArray payload;
 
         // Clients must mask, servers must not (RFC 6455 5.1)
-        if (masked != this->_server) {this->close(1002, "Bad masking"); return;}
+        if (masked != this->_server) {this->refuse_(1002, "Bad masking"); return;}
+        // A control frame is short and never cut (RFC 6455 5.5)
+        if (opcode >= OP_CLOSE && (length > 125 || !fin)) {this->refuse_(1002, "Bad control frame"); return;}
         if (length == 126) {
             if (this->_buffer.size() < 4) return;
             length = (static_cast<quint64>(static_cast<std::uint8_t>(this->_buffer[2])) << 8) | static_cast<std::uint8_t>(this->_buffer[3]);
@@ -147,7 +150,7 @@ void xmouse::net::WebSocket::parseFrames_(void)
                 length = (length << 8) | static_cast<std::uint8_t>(this->_buffer[2 + i]);
             header = 10;
         }
-        if (length > static_cast<quint64>(this->_maxMessage)) {this->close(1009, "Message too big"); return;}
+        if (length > static_cast<quint64>(this->_maxMessage)) {this->refuse_(1009, "Message too big"); return;}
         if (masked) header += 4;
         if (static_cast<quint64>(this->_buffer.size()) < static_cast<quint64>(header) + length) return;
         payload = this->_buffer.mid(header, static_cast<qsizetype>(length));
@@ -160,7 +163,7 @@ void xmouse::net::WebSocket::parseFrames_(void)
         this->_buffer.remove(0, header + static_cast<qsizetype>(length));
 
         switch (opcode) {
-            case OP_PING: this->sendFrame_(OP_PONG, payload); break;
+            case OP_PING: if (this->pendingBytes() < XMOUSE_MAX_HELLO) this->sendFrame_(OP_PONG, payload); break; // none piled up for a peer that does not read
             case OP_PONG: break;
             case OP_CLOSE:
                 if (!this->_closing) this->sendFrame_(OP_CLOSE, payload.left(2));
@@ -172,15 +175,15 @@ void xmouse::net::WebSocket::parseFrames_(void)
             case OP_CONTINUATION:
                 if (opcode != OP_CONTINUATION) {this->_fragments.clear(); this->_fragmentOpcode = opcode;}
                 this->_fragments.append(payload);
-                if (this->_fragments.size() > this->_maxMessage) {this->close(1009, "Message too big"); return;}
+                if (this->_fragments.size() > this->_maxMessage) {this->refuse_(1009, "Message too big"); return;}
                 if (!fin) break;
                 if (this->_fragmentOpcode == OP_TEXT) {
-                    if (this->_fragments.size() > XMOUSE_MAX_CONTROL) {this->close(1009, "Control message too big"); return;}
+                    if (this->_fragments.size() > XMOUSE_MAX_CONTROL) {this->refuse_(1009, "Control message too big"); return;}
                     emit this->textReceived(QString::fromUtf8(this->_fragments));
                 } else emit this->binaryReceived(this->_fragments);
                 this->_fragments.clear();
                 break;
-            default: this->close(1002, "Unknown opcode"); return;
+            default: this->refuse_(1002, "Unknown opcode"); return;
         }
     }
 }
@@ -224,6 +227,20 @@ void xmouse::net::WebSocket::sendText(const QString& text) // xstyle: ignore CPP
 void xmouse::net::WebSocket::sendBinary(const QByteArray& data) // xstyle: ignore CPP-SINGLE-STATEMENT (opcodes of this file)
 {
     if (this->isOpen()) this->sendFrame_(OP_BINARY, data);
+}
+
+void xmouse::net::WebSocket::trust(const qint64 maxMessage)
+{
+    this->_trusted = true;
+    this->_maxMessage = maxMessage;
+}
+
+void xmouse::net::WebSocket::refuse_(const int code, const QString& reason)
+{
+    this->close(code, reason);
+    this->_refused = true;
+    this->_buffer.clear();
+    this->_fragments.clear();
 }
 
 void xmouse::net::WebSocket::close(const int code, const QString& reason)

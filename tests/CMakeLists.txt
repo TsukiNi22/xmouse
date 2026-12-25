@@ -57,6 +57,7 @@ set(SRC
     ## Network (sub-part: net)
     xmouse/net/link/Mesh.cpp
     xmouse/net/link/Datagrams.cpp
+    xmouse/net/web/Server.cpp
 
     ## Interfaces (sub-part: ui)
     xmouse/ui/tty/LineReader.cpp

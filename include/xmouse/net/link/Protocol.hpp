@@ -41,6 +41,7 @@ File Description:
     /* limits */
     #define XMOUSE_MAX_MESSAGE (24 * 1024 * 1024) // biggest websocket message accepted (an image of the clipboard)
     #define XMOUSE_MAX_CONTROL (256 * 1024) // biggest json control message accepted (the replicated state)
+    #define XMOUSE_MAX_HELLO (64 * 1024) // biggest message of a client before it is authenticated (and of a pad)
     #define XMOUSE_MAX_CLIPBOARD (16 * 1024 * 1024) // biggest clipboard content shared (text or image)
 
     /* timings */

@@ -46,6 +46,8 @@ static const QByteArray SECURITY_HEADERS =
 
 #define HELLO_TIMEOUT 8000 // ms to send the ClientHello and finish the handshake
 #define HELLO_MAX 16389 // one TLS record: 5 + 16384
+#define PENDING_PER_ADDRESS 8 // upgraded sockets of one address not authenticated yet
+#define PENDING_MAX 128 // of every address together
 
 static inline int be16(const unsigned char* b, const qsizetype at)
 {
@@ -206,9 +208,19 @@ void xmouse::net::Server::onConnection_(void)
     }
 }
 
+bool xmouse::net::Server::crowded_(const QString& address)
+{
+    qsizetype same = 0;
+
+    this->_pending.removeIf([](const QPointer<WebSocket>& ws) {return !ws || ws->isTrusted() || !ws->isOpen();});
+    for (const QPointer<WebSocket>& ws: std::as_const(this->_pending))
+        if (ws->property("xmouse_address").toString() == address) ++same;
+    return same >= PENDING_PER_ADDRESS || this->_pending.size() >= PENDING_MAX;
+}
+
 void xmouse::net::Server::answer_(QSslSocket* socket, const int status, const QByteArray& type, const QByteArray& body, const bool close)
 {
-    static const QHash<int, QByteArray> REASONS = {{200, "OK"}, {400, "Bad Request"}, {403, "Forbidden"}, {404, "Not Found"}, {405, "Method Not Allowed"}, {431, "Request Header Fields Too Large"}};
+    static const QHash<int, QByteArray> REASONS = {{200, "OK"}, {400, "Bad Request"}, {403, "Forbidden"}, {404, "Not Found"}, {405, "Method Not Allowed"}, {429, "Too Many Requests"}, {431, "Request Header Fields Too Large"}};
     QByteArray response = "HTTP/1.1 " + QByteArray::number(status) + " " + REASONS.value(status, "Error") + "\r\n";
 
     response += SECURITY_HEADERS;
@@ -249,21 +261,26 @@ void xmouse::net::Server::onRequest_(QSslSocket* socket)
     if (path.contains("..") || path.contains('\\') || !path.startsWith('/')) {this->answer_(socket, 400, "text/plain", "Bad path"); return;}
 
     // Websocket upgrade: the socket leaves the http server
-    if (path == "/ws" || path == "/lane" || path == "/padws") {
+    if (path == "/ws" || path == "/padws") {
         const QByteArray key = headers.value("sec-websocket-key");
         if (key.isEmpty() || !headers.value("upgrade").toLower().contains("websocket") || headers.value("sec-websocket-version") != "13") {
             this->answer_(socket, 400, "text/plain", "Websocket upgrade expected");
             return;
         }
+        if (socket->peerAddress().isLoopback() && headers.contains("cf-connecting-ip")) socket->setProperty("xmouse_forwarded", QString::fromLatin1(headers.value("cf-connecting-ip")));
+        const QString forwarded = socket->property("xmouse_forwarded").toString();
+        const QString address = forwarded.isEmpty() ? socket->peerAddress().toString() : forwarded;
+        if (this->crowded_(address)) {this->answer_(socket, 429, "text/plain", "Too many connections"); return;}
         const QByteArray accept = QCryptographicHash::hash(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11", QCryptographicHash::Sha1).toBase64();
         socket->write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
         socket->setProperty("xmouse_upgraded", true);
-        if (socket->peerAddress().isLoopback() && headers.contains("cf-connecting-ip")) socket->setProperty("xmouse_forwarded", QString::fromLatin1(headers.value("cf-connecting-ip")));
         socket->disconnect(this);
         QObject::disconnect(socket, &QSslSocket::disconnected, socket, &QObject::deleteLater);
-        if (path == "/lane") emit this->newLane(new WebSocket(socket, true, rest));
-        else if (path == "/padws") emit this->newPad(new WebSocket(socket, true, rest), QString::fromUtf8(headers.value("user-agent")));
-        else emit this->newSocket(new WebSocket(socket, true, rest), QString::fromUtf8(headers.value("user-agent")));
+        WebSocket* ws = new WebSocket(socket, true, rest);
+        ws->setProperty("xmouse_address", address);
+        this->_pending.append(ws);
+        if (path == "/padws") emit this->newPad(ws, QString::fromUtf8(headers.value("user-agent")));
+        else emit this->newSocket(ws, QString::fromUtf8(headers.value("user-agent")));
         return;
     }
 
