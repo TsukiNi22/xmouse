@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Terminal panel: `quit` no longer hangs (the thread reading the input is stopped before the program leaves)
+- A connection closed by the other side is ended within 1.5 s, even when the system never reports its end
 
 ## v1.0.20 - 2026-12-24
 ### Fixed

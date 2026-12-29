@@ -168,6 +168,7 @@ void xmouse::net::WebSocket::parseFrames_(void)
             case OP_CLOSE:
                 if (!this->_closing) this->sendFrame_(OP_CLOSE, payload.left(2));
                 this->_closing = true;
+                QTimer::singleShot(1500, this->_socket, [socket = this->_socket]() {socket->abort();}); // ended here too, even if the end is never reported
                 this->_socket->disconnectFromHost();
                 return;
             case OP_TEXT:
