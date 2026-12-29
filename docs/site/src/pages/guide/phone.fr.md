@@ -20,6 +20,8 @@ L'appli s'ouvre sur son **accueil**, comme le panneau d'un ordinateur : son rés
 
 Comme un ordinateur, le téléphone crée un réseau (il en est alors le premier appareil : les ordinateurs le rejoignent avec son QR code) ou en rejoint un avec le QR code d'un membre, puis y est accepté. Son touchpad pilote son propre curseur sur les écrans de tous les appareils.
 
+Un lien partagé avec l'application, saisi ou scanné est d'abord affiché avec l'adresse et l'identité de son appareil : le téléphone ne rejoint son réseau, ou ne s'associe à un autre ordinateur, qu'une fois que vous acceptez.
+
 ## Le touchpad {#touchpad}
 
 | Geste | Effet |

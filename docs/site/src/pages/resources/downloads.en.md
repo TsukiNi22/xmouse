@@ -15,7 +15,7 @@ Every version is on the [releases page](https://github.com/TsukiNi22/xmouse/rele
 | `xmouse-windows-x64-setup.exe` | Windows installer |
 | `xmouse-windows-x64.zip` | Windows, portable (with `install.ps1`) |
 | `xmouse-linux-x86_64.tar.gz` | Linux without the package repository (`tar -xzf ... -C ~/.local --strip-components=1`) |
-| `*.rpm`, `*.deb`, `*.pkg.tar.zst` | The packages (prefer the package repository: updates) |
+| `*.rpm` | The packages (prefer the package repository: updates); no DEB / Arch package since 1.0.21, build from source there |
 | `xmouse.apk` | The Android app |
 | `SHA256SUMS` | The checksums of every file |
 

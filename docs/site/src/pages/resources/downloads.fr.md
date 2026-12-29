@@ -13,7 +13,7 @@ Chaque version est sur la [page des versions](https://github.com/TsukiNi22/xmous
 | `xmouse-windows-x64-setup.exe` | Installeur Windows |
 | `xmouse-windows-x64.zip` | Windows, portable (avec `install.ps1`) |
 | `xmouse-linux-x86_64.tar.gz` | Linux sans le dépôt de paquets (`tar -xzf ... -C ~/.local --strip-components=1`) |
-| `*.rpm`, `*.deb`, `*.pkg.tar.zst` | Les paquets (préférez le dépôt de paquets : mises à jour) |
+| `*.rpm` | Les paquets (préférez le dépôt de paquets : mises à jour) ; plus de paquet DEB / Arch depuis la 1.0.21, compilez les sources |
 | `xmouse.apk` | L'appli Android |
 | `SHA256SUMS` | Les sommes de contrôle de chaque fichier |
 

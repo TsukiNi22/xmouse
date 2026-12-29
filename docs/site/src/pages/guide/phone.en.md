@@ -22,6 +22,8 @@ The app opens on its **home**, like the panel of a computer: its network, its me
 
 Like a computer, the phone creates a network (it is then its first device: computers join it with its QR code) or joins one with the QR code of a member, then is accepted there. Its touchpad drives its own cursor across the screens of every device.
 
+A link shared to the app, typed or scanned is first shown with the address and the identity of its device: the phone joins its network, or pairs with another computer, only once you accept.
+
 ## The touchpad {#touchpad}
 
 | Gesture | Effect |

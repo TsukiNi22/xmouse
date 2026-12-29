@@ -10,7 +10,7 @@ Each entry: what you see, why, what to do.
 
 ## The desktop asks to allow the input capture at every start {#capture-dialog}
 
-On GNOME Wayland without the xmouse extension, xmouse uses the input capture portal, which asks at every start (GNOME has no "remember" for it). Install the extension and **log out and back in once**: GNOME loads a new extension only at login. Once the extension is installed, xmouse no longer uses the portal at all (the portal could leave the pointer hidden or frozen): no edge until the next login, the status says it; `XMOUSE_PORTAL=1` forces the portal.
+On GNOME Wayland without the xmouse extension, xmouse uses the input capture portal, which asks at every start (GNOME has no "remember" for it). Install the extension and **log out and back in once**: GNOME loads a new extension only at login. Once the extension is installed, xmouse no longer uses the portal at all (the portal could leave the pointer hidden or frozen): no edge until the next login, the status says it; `XMOUSE_PORTAL=1` forces the portal. Since 1.0.21 the extension answers only to an installed xmouse (`/usr/bin`, `/usr/local/bin`, the `bin` folder of its prefix, or the one `scripts/install.sh` wrote for it): a copy run from another folder is refused.
 
 ```bash "Terminal"
 scripts/install.sh --gnome
@@ -31,6 +31,10 @@ Before 1.0.15, with the GNOME extension, the cursor came back 3 seconds after it
 ## The others cannot click or type here (Linux Wayland) {#uinput}
 
 The injection needs access to `/dev/uinput`: `scripts/install.sh --uinput` adds the rule (log out and back in), the packages install it.
+
+## A device stays offline after an update {#update-all}
+
+Since 1.0.21 the check of who is a member of the network is stricter. Update **every** computer and phone of your network: an updated one no longer accepts a version older than 1.0.21. A device that still stays offline once updated: remove it, then make it join again.
 
 ## Android blocks the app (Play Protect) {#android-install}
 
