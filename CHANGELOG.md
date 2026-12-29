@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [pre-release] (empty)
 
 ## v1.0.21 - 2026-12-29
+Security fixes, update advised.
+
 ### Changed
 - Stricter group membership check: update every computer and phone of your network, a version older than 1.0.21 is no longer accepted by an updated one
 - Stricter checks of what devices send and of connections: update every computer and phone of your network
